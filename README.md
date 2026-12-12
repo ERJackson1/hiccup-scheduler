@@ -38,3 +38,11 @@ npm run build   # production build in dist/
 ```
 
 Every push to `main` runs the checks and publishes the app to GitHub Pages. Turn Pages on once under Settings, Pages, Source: GitHub Actions.
+
+## Manager guide
+
+[docs/manager-guide.pdf](docs/manager-guide.pdf) walks a new manager through a full scheduling cycle and the handoff. Its source is `docs/guide/guide.html` (screenshots use made-up names). To update it, edit the HTML and print it to PDF from Chrome, or run:
+
+```sh
+google-chrome --headless --no-pdf-header-footer --print-to-pdf=docs/manager-guide.pdf docs/guide/guide.html
+```
