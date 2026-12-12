@@ -4,7 +4,9 @@ Barista scheduler for the Hiccup, the student-run coffee shop on campus.
 
 It collects each barista's availability, shift-time preference (morning, afternoon, night) and who they prefer to work with or not, then builds two schedules a semester: a one-week template that repeats, and a separate finals-week schedule.
 
-The app is a static web app with no database or server. All data lives in a semester file kept in this repository, so the only thing to hand over between managers is ownership of this repository.
+The app is a static web app with no database or server, hosted free on GitHub Pages. This code repository is public and must never contain staff names or other personal data.
+
+All staff data lives in semester files kept in a separate **private** repository, `hiccup-scheduler-data`. Managers save the semester file from the app and upload it there.
 
 ## How it works
 
@@ -12,7 +14,7 @@ The app is a static web app with no database or server. All data lives in a seme
 2. The manager copies the availability link and sends it to every barista.
 3. Each barista picks their name, ticks the hours they can work and their preferences, and sends back their personal response link.
 4. The manager opens each response link (or pastes it in), and the app adds it to the semester.
-5. The manager saves the semester file and uploads it to this repository.
+5. The manager saves the semester file and uploads it to the private `hiccup-scheduler-data` repository, never to this one.
 
 The scheduler builds two schedules a semester: a one-week template that repeats, and a separate finals-week schedule.
 

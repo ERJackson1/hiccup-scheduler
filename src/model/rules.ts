@@ -139,7 +139,7 @@ function checkHoursLimits(ctx: Context): Problem[] {
     }
     // Finals week has no minimum hours requirement.
     if (ctx.schedule.kind !== 'finals' && hours < min) {
-      // Ethan's rule: if availability can't cover the minimum, schedule what they can and flag it.
+      // Shop rule: if availability can't cover the minimum, schedule what they can and flag it.
       const possible = availableHours(ctx.schedule, b.id)
       problems.push(
         possible < min
