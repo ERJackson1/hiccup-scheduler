@@ -30,6 +30,16 @@ table.assignments td { min-width: 120px; font-size: 0.9rem; }
 table.assignments td.short { background: #fdecea; }
 table.assignments select { font-size: 0.85rem; padding: 2px 4px; max-width: 130px; }
 
+/* Availability calendar: press and drag to paint. touch-action stops the page scrolling mid-drag on phones. */
+.paint-grid { display: grid; gap: 3px; touch-action: none; user-select: none; -webkit-user-select: none; max-width: 640px; margin: 8px 0; }
+.paint-day { text-align: center; font-weight: 600; font-size: 0.85rem; }
+.paint-hour { font-size: 0.8rem; color: #6b6b66; padding-right: 6px; text-align: right; align-self: center; white-space: nowrap; }
+.paint-cell { height: 30px; min-width: 0; padding: 0; border: 1px solid #d9d5c9; border-radius: 4px; background: #fff; cursor: pointer; }
+.paint-cell.on { background: #6b4226; border-color: #6b4226; }
+.paint-cell.closed { background: repeating-linear-gradient(45deg, #f1efe8, #f1efe8 4px, #e7e4da 4px, #e7e4da 8px); border: none; }
+.paint-cell:focus-visible { outline: 2px solid #2d6cdf; outline-offset: 1px; }
+@media (max-width: 480px) { .paint-cell { height: 34px; } main { padding: 16px 10px 48px; } }
+
 /* Posted schedule */
 a.button { text-decoration: none; display: inline-block; }
 .posted-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
