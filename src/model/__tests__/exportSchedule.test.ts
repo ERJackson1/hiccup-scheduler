@@ -10,8 +10,7 @@ function file() {
     { id: 'c', name: 'Casey', role: 'veteran' },
   ]
   const a = f.schedules.semester.assignments
-  a['mon-420-480'] = ['a', 'b']
-  a['mon-480-540'] = ['a', 'b']
+  a['mon-420-540'] = ['a', 'b'] // the 7 to 9 AM opening shift
   a['mon-540-600'] = ['c']
   a['mon-1140-1200'] = ['a'] // after the dinner break: a separate entry
   a['wed-600-660'] = ['c', 'ghost'] // someone no longer on the roster is left out

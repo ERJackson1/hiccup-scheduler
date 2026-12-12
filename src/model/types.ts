@@ -49,6 +49,10 @@ export interface ShiftBlock {
   timeOfDay: TimeOfDay
   /** How many baristas this shift needs. */
   needed: number
+  /** The day's opening shift (7 to 9 AM by default): one longer shift with an exact number of baristas. */
+  opening?: boolean
+  /** The first hour after the shop reopens on a day (7 PM after dinner): an exact number of baristas. */
+  reopening?: boolean
 }
 
 /** What one barista submits through the availability page. */
@@ -103,4 +107,10 @@ export interface SchedulingRules {
   keepHoursTogether: boolean
   /** Whoever works the last hour of a day does not work the first hour of the next open day. */
   closersDontOpen: boolean
+  /** The first shift of each day is one shift of this many hours (0 turns the opening shift off). Default 2. */
+  openingShiftHours?: number
+  /** The opening shift always has exactly this many baristas. Default 2. */
+  openingShiftBaristas?: number
+  /** The first hour after the shop reopens on a day (7 PM) always has exactly this many baristas (0 turns it off). Default 2. */
+  reopeningShiftBaristas?: number
 }

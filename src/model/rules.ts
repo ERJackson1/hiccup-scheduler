@@ -1,3 +1,4 @@
+import { hasExactStaff } from './defaults'
 import { covers, durationHours } from './time'
 import { DAYS, DAY_LABELS, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
 
@@ -16,6 +17,7 @@ export interface Problem {
   rule:
     | 'unavailable'
     | 'understaffed'
+    | 'overstaffed'
     | 'double-booked'
     | 'new-hire-alone'
     | 'max-hours'
@@ -72,6 +74,14 @@ function checkShifts(ctx: Context): Problem[] {
         rule: 'understaffed',
         shiftId: shift.id,
         message: `${label(shift)} has ${people.length} of ${shift.needed} baristas.`,
+      })
+    }
+    if (hasExactStaff(shift) && people.length > shift.needed) {
+      problems.push({
+        severity: 'strict',
+        rule: 'overstaffed',
+        shiftId: shift.id,
+        message: `${label(shift)} has ${people.length} baristas; the ${shift.opening ? 'opening' : 'first shift after reopening'} always has exactly ${shift.needed}.`,
       })
     }
     for (const id of people) {
