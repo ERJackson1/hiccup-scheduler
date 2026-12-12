@@ -69,6 +69,8 @@ export interface AvailabilityResponse {
   workWith: string[]
   preferNotWith: string[]
   submittedAt: string
+  /** The availability request this answers (see SemesterFile.cycle). Missing on links made before cycles existed. */
+  cycle?: string
 }
 
 export type ScheduleKind = 'semester' | 'finals'
@@ -85,6 +87,8 @@ export interface ScheduleSetup {
    * so a human override always wins (most useful for finals week).
    */
   lockedShifts: string[]
+  /** For each hand-set shift, people the manager took off it, so building again never puts them back on. */
+  removedByHand?: Record<string, string[]>
   /**
    * Optional shift times for each day, such as 7:00 to 8:50 and 8:50 to 10:45, to match class periods.
    * A day with times gets exactly those shifts (cut to the open hours); a day without gets one-hour shifts.
@@ -97,6 +101,11 @@ export interface SemesterFile {
   format: 'hiccup-semester'
   version: 1
   semesterName: string
+  /**
+   * Changes each time a new semester starts. Availability links carry it, so a response sent for an
+   * earlier semester is refused instead of being mixed in.
+   */
+  cycle?: string
   baristas: Barista[]
   defaults: { minHours: number; maxHours: number; baristasPerShift: number }
   rules: SchedulingRules

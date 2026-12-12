@@ -1,38 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { plainHours, plainSemesterFile } from './fixtures'
+import { plainHours, plainSemesterFile, shop } from './fixtures'
 import { newSemesterFile, shiftsFromHours } from '../defaults'
 import { generateSchedule, scoreSchedule } from '../engine'
 import { stretches } from '../rules'
-import { DAYS, type AvailabilityResponse, type Role, type SemesterFile, type TimeOfDay } from '../types'
-
-/** A made-up shop of 20 baristas with varied availability, roles and preferences. */
-function shop(): SemesterFile {
-  const file = plainSemesterFile('Test semester')
-  const roles: Role[] = ['manager', 'manager', 'manager', ...Array(11).fill('veteran'), ...Array(6).fill('newHire')]
-  const times: TimeOfDay[] = ['morning', 'afternoon', 'night']
-  file.baristas = roles.map((role, i) => ({ id: `b${i}`, name: `Barista ${i}`, role }))
-  file.defaults.minHours = 3
-  file.defaults.maxHours = 10
-  for (const [i, b] of file.baristas.entries()) {
-    const hours = plainHours()
-    // Everyone has class at some point: drop a different block of hours per barista.
-    for (const day of DAYS) {
-      if ((i + DAYS.indexOf(day)) % 3 === 0) hours[day] = hours[day].filter((r) => r.start >= 17 * 60)
-      if ((i + DAYS.indexOf(day)) % 4 === 1) hours[day] = []
-    }
-    const response: AvailabilityResponse = {
-      baristaId: b.id,
-      kind: 'semester',
-      available: hours,
-      preferredTimes: [times[i % 3]],
-      workWith: [`b${(i + 1) % 20}`],
-      preferNotWith: i === 4 ? ['b5'] : [],
-      submittedAt: '2027-01-10T00:00:00.000Z',
-    }
-    file.schedules.semester.responses[b.id] = response
-  }
-  return file
-}
+import { DAYS, type SemesterFile } from '../types'
 
 function input(file: SemesterFile) {
   return { schedule: file.schedules.semester, baristas: file.baristas, rules: file.rules, defaults: file.defaults }

@@ -44,7 +44,14 @@ export const WEIGHTS = {
   preferNotWith: 30,
   outsidePreferredTime: 3,
   withPreferredCoworker: -2,
-  unevenHours: 1,
+  underMinimumPerHour: 10,
+}
+
+/** The cost of a barista's weekly hours compared with their minimum, used to share hours out fairly. */
+export function hoursCost(hours: number, min: number): number {
+  if (hours < min) return (min - hours) * WEIGHTS.underMinimumPerHour
+  const over = hours - min
+  return Math.min(over, 2) * 1 + Math.min(Math.max(over - 2, 0), 2) * 3 + Math.max(over - 4, 0) * 6
 }
 
 export function scoreSchedule(input: EngineInput, assignments: Record<string, string[]>): { score: number; problems: Problem[] } {
@@ -70,10 +77,13 @@ export function scoreSchedule(input: EngineInput, assignments: Record<string, st
       for (const other of response.workWith) if (people.has(other)) score += WEIGHTS.withPreferredCoworker
     }
   }
-  // Spread hours fairly: penalise distance from the average.
-  const hours = input.baristas.map((b) => weeklyHours(schedule, b.id))
-  const mean = hours.reduce((a, b) => a + b, 0) / Math.max(1, hours.length)
-  for (const h of hours) score += WEIGHTS.unevenHours * (h - mean) ** 2
+  // Share hours out: hours under someone's minimum cost 10 each, and hours above it cost a little more
+  // for each extra hour (the first 2 cost 1 each, the next 2 cost 3, the rest 6). The solver uses the same costs.
+  for (const b of input.baristas) {
+    const hours = weeklyHours(schedule, b.id)
+    const min = input.schedule.kind === 'finals' ? 0 : (b.minHours ?? input.defaults.minHours)
+    score += hoursCost(hours, min)
+  }
   return { score, problems }
 }
 
@@ -140,7 +150,8 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
     const dayShifts = h.byDay[day]
     for (let i = 0; i < dayShifts.length; i++) {
       const shift = dayShifts[i]
-      if (h.locked.has(shift.id)) continue
+      // A hand-set shift keeps everyone on it; only its open spots are filled.
+      const removed = input.schedule.removedByHand?.[shift.id] ?? []
       let guard = 0
       while ((a[shift.id]?.length ?? 0) < shift.needed && guard++ < 20) {
         const people = a[shift.id] ?? []
@@ -148,7 +159,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
         const needsSenior = roles.includes('newHire') && !roles.some(isSenior)
         const slotsLeft = shift.needed - people.length
         const eligible = (b: Barista, allowSecondStretch: boolean) => {
-          if (people.includes(b.id) || !h.canWork(b.id, shift)) return false
+          if (people.includes(b.id) || removed.includes(b.id) || !h.canWork(b.id, shift)) return false
           if ((hours.get(b.id) ?? 0) + durationHours(shift) > h.maxFor(b)) return false
           // Don't add someone already working today in a separate stretch.
           const prior = dayShifts[i - 1]
@@ -191,7 +202,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
           const s = dayShifts[j]
           if (length + durationHours(s) > want) break
           if (j > i && dayShifts[j - 1].end !== s.start) break
-          if (h.locked.has(s.id) && !a[s.id]?.includes(best.id)) break
+          if (h.locked.has(s.id) && input.schedule.removedByHand?.[s.id]?.includes(best.id)) break
           if (!h.canWork(best.id, s)) break
           if ((a[s.id]?.length ?? 0) >= s.needed && j > i) break
           if ((hours.get(best.id) ?? 0) + durationHours(s) > h.maxFor(best)) break

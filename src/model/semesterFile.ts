@@ -1,4 +1,5 @@
-import { SHOP_RULES } from './defaults'
+import { newCycle, rebuildShifts, SHOP_RULES } from './defaults'
+import { normalizeRanges } from './time'
 import { DAYS, ROLES, type AvailabilityResponse, type ScheduleKind, type SemesterFile, type WeeklyHours } from './types'
 
 /** Turns the semester file into the text saved to disk. */
@@ -26,8 +27,15 @@ export function parseSemesterFile(text: string): SemesterFile {
   if (problems.length > 0) {
     throw new Error(`This semester file has problems:\n- ${problems.join('\n- ')}`)
   }
-  // The rules are fixed for the shop, so a file's saved rules are replaced with the current ones.
-  return { ...(data as SemesterFile), rules: { ...SHOP_RULES } }
+  // The rules are fixed for the shop, so a file's saved rules are replaced with the current ones,
+  // and the shifts are cut again from the saved hours, so a file saved by an older version of the app
+  // gets today's shifts (such as the 7 to 9 AM opening). Staffing changes on shifts that still exist are kept.
+  const file = { ...(data as SemesterFile), rules: { ...SHOP_RULES } }
+  for (const kind of ['semester', 'finals'] as const) {
+    const schedule = file.schedules[kind]
+    file.schedules = { ...file.schedules, [kind]: { ...schedule, shifts: rebuildShifts(schedule, file.defaults.baristasPerShift ?? 3) } }
+  }
+  return file
 }
 
 export function checkSemesterFile(data: unknown): string[] {
@@ -64,6 +72,9 @@ export function checkSemesterFile(data: unknown): string[] {
     if (typeof schedule.responses !== 'object' || schedule.responses === null) {
       problems.push(`The ${kind} availability responses are missing.`)
     }
+    if (typeof schedule.assignments !== 'object' || schedule.assignments === null) {
+      problems.push(`The ${kind} schedule's assignments are missing.`)
+    }
   }
   return problems
 }
@@ -88,33 +99,48 @@ function checkHours(hours: WeeklyHours | undefined, label: string): string[] {
 
 /**
  * Adds a barista's response to the right schedule. A newer response from the same
- * barista replaces the older one. Responses from unknown baristas are refused.
+ * barista replaces the older one. Responses from unknown baristas, or for an earlier semester, are refused.
  */
 export function addResponse(file: SemesterFile, response: AvailabilityResponse): SemesterFile {
   const barista = file.baristas.find((b) => b.id === response.baristaId)
+  if (response.cycle && file.cycle && response.cycle !== file.cycle) {
+    throw new Error(
+      `This response${barista ? ` from ${barista.name}` : ''} answers an earlier semester's availability link. Ask them to fill in the current link.`,
+    )
+  }
   if (!barista) {
-    throw new Error('This response is from someone who is not on the roster. Add them first, then open the link again.')
+    throw new Error(
+      `This response is from someone who isn't on the roster here. If you schedule on another computer or browser, open the link there. Otherwise open your latest semester file first, then open the link again.`,
+    )
   }
   const schedule = file.schedules[response.kind]
   const existing = schedule.responses[response.baristaId]
   if (existing && existing.submittedAt > response.submittedAt) {
-    throw new Error(`${barista.name} already has a newer response for this schedule.`)
+    throw new Error(`${barista.name} already has a newer response for this schedule, so this older one was not added.`)
   }
+  // Keep only well-formed time ranges, in case a link was edited by hand.
+  const available = Object.fromEntries(
+    DAYS.map((day) => {
+      const ranges = Array.isArray(response.available[day]) ? response.available[day] : []
+      return [day, normalizeRanges(ranges.filter((r) => typeof r?.start === 'number' && typeof r?.end === 'number'))]
+    }),
+  ) as WeeklyHours
   return {
     ...file,
     schedules: {
       ...file.schedules,
       [response.kind]: {
         ...schedule,
-        responses: { ...schedule.responses, [response.baristaId]: response },
+        responses: { ...schedule.responses, [response.baristaId]: { ...response, available } },
       },
     },
   }
 }
 
 /**
- * Sets who works a shift by hand and locks it, so the scheduling engine leaves it alone.
- * Passing `null` for people unlocks the shift and hands it back to the engine.
+ * Sets who works a shift by hand and locks it, so the scheduling engine keeps everyone on it.
+ * Anyone taken off is remembered, so building again never puts them back on that shift; open spots on a
+ * hand-set shift are still filled by the engine. Passing `null` unlocks the shift and hands it back to the engine.
  */
 export function overrideShift(
   file: SemesterFile,
@@ -125,9 +151,63 @@ export function overrideShift(
   const schedule = file.schedules[kind]
   const locked = schedule.lockedShifts.filter((id) => id !== shiftId)
   const assignments = { ...schedule.assignments }
+  const removedByHand = { ...schedule.removedByHand }
   if (people) {
-    assignments[shiftId] = [...new Set(people)]
+    const before = assignments[shiftId] ?? []
+    const next = [...new Set(people)]
+    const removed = new Set(removedByHand[shiftId] ?? [])
+    for (const id of before) if (!next.includes(id)) removed.add(id)
+    for (const id of next) removed.delete(id)
+    assignments[shiftId] = next
     locked.push(shiftId)
+    if (removed.size > 0) removedByHand[shiftId] = [...removed]
+    else delete removedByHand[shiftId]
+  } else {
+    delete removedByHand[shiftId]
   }
-  return { ...file, schedules: { ...file.schedules, [kind]: { ...schedule, assignments, lockedShifts: locked } } }
+  return {
+    ...file,
+    schedules: { ...file.schedules, [kind]: { ...schedule, assignments, lockedShifts: locked, removedByHand } },
+  }
+}
+
+/** Takes a barista off the roster and out of both schedules: their shifts, their availability and others' choices. */
+export function removeBarista(file: SemesterFile, id: string): SemesterFile {
+  const schedules = { ...file.schedules }
+  for (const kind of ['semester', 'finals'] as const) {
+    const schedule = schedules[kind]
+    const without = (list: string[]) => list.filter((x) => x !== id)
+    const responses = Object.fromEntries(
+      Object.entries(schedule.responses)
+        .filter(([key]) => key !== id)
+        .map(([key, r]) => [key, { ...r, workWith: without(r.workWith), preferNotWith: without(r.preferNotWith) }]),
+    )
+    const assignments = Object.fromEntries(Object.entries(schedule.assignments).map(([key, list]) => [key, without(list)]))
+    const removedByHand = Object.fromEntries(Object.entries(schedule.removedByHand ?? {}).map(([key, list]) => [key, without(list)]))
+    schedules[kind] = { ...schedule, responses, assignments, removedByHand }
+  }
+  return { ...file, baristas: file.baristas.filter((b) => b.id !== id), schedules }
+}
+
+/**
+ * Starts the next semester from this one: the same roster, labels, hours and staffing, with last
+ * semester's availability and schedules cleared. Links sent for the old semester stop being accepted.
+ */
+export function nextSemester(file: SemesterFile, semesterName: string): SemesterFile {
+  const clear = (kind: ScheduleKind) => ({
+    ...file.schedules[kind],
+    responses: {},
+    assignments: {},
+    lockedShifts: [],
+    removedByHand: {},
+  })
+  return { ...file, semesterName, cycle: newCycle(), schedules: { semester: clear('semester'), finals: clear('finals') } }
+}
+
+/** A name for the semester after today: Spring in the first half of the year, Fall in the second. */
+export function suggestedSemesterName(today = new Date()): string {
+  const month = today.getMonth() // 0 is January
+  const year = today.getFullYear()
+  if (month >= 10) return `Spring ${year + 1}`
+  return month <= 4 ? `Spring ${year}` : `Fall ${year}`
 }

@@ -133,7 +133,7 @@ export function shiftsFromHours(
   const shifts: ShiftBlock[] = []
   for (const day of DAYS) {
     const times = shiftTimes?.[day]?.length ? [...shiftTimes[day]].sort((a, b) => a.start - b.start) : undefined
-    for (const [index, open] of normalizeRanges(hours[day]).entries()) {
+    for (const [index, open] of normalizeRanges(hours[day] ?? []).entries()) {
       const pieces: { start: number; end: number }[] = []
       if (times) {
         for (const time of times) {
@@ -202,6 +202,25 @@ export const SHOP_RULES: SchedulingRules = {
   reopeningShiftBaristas: 2,
 }
 
+/**
+ * Cuts the schedule's hours into shifts again after the hours or shift times change. A shift that
+ * still exists keeps how many baristas it needs, so the manager's changes there aren't lost.
+ */
+export function rebuildShifts(schedule: ScheduleSetup, baristasPerShift: number): ShiftBlock[] {
+  const before = new Map(schedule.shifts.map((s) => [s.id, s]))
+  return shiftsFromHours(schedule.hours, usualStaffing(schedule.kind, baristasPerShift), layoutFrom(SHOP_RULES), schedule.shiftTimes).map(
+    (s) => {
+      const old = before.get(s.id)
+      return old && !hasExactStaff(s) ? { ...s, needed: old.needed } : s
+    },
+  )
+}
+
+/** A new id for a semester's availability requests. */
+export function newCycle(): string {
+  return Math.random().toString(36).slice(2, 10)
+}
+
 export function newSemesterFile(semesterName: string): SemesterFile {
   const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 3 }
   // Opening is one 2-hour shift (7 to 9 AM) with exactly 2 baristas; 7 PM after dinner also has exactly 2.
@@ -211,6 +230,7 @@ export function newSemesterFile(semesterName: string): SemesterFile {
     format: 'hiccup-semester',
     version: 1,
     semesterName,
+    cycle: newCycle(),
     baristas: [],
     defaults,
     rules,

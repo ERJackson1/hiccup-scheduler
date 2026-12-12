@@ -15,6 +15,8 @@ export interface AvailabilityRequest {
   hours: WeeklyHours
   /** The shift times, when the schedule uses them, so baristas paint whole shifts. */
   shiftTimes?: WeeklyHours
+  /** Which semester this request belongs to, echoed back in the response. */
+  cycle?: string
 }
 
 const REQUEST_PREFIX = 'availability/'
@@ -42,6 +44,7 @@ export function buildRequest(file: SemesterFile, kind: ScheduleKind): Availabili
     roster: file.baristas.map(({ id, name }) => ({ id, name })),
     hours: file.schedules[kind].hours,
     ...(file.schedules[kind].shiftTimes ? { shiftTimes: file.schedules[kind].shiftTimes } : {}),
+    ...(file.cycle ? { cycle: file.cycle } : {}),
   }
 }
 
@@ -95,7 +98,8 @@ function isRequest(value: unknown): value is AvailabilityRequest {
     isKind(value.kind) &&
     Array.isArray(value.roster) &&
     isObject(value.hours) &&
-    (value.shiftTimes === undefined || isObject(value.shiftTimes))
+    (value.shiftTimes === undefined || isObject(value.shiftTimes)) &&
+    (value.cycle === undefined || typeof value.cycle === 'string')
   )
 }
 
@@ -107,6 +111,8 @@ function isResponse(value: unknown): value is AvailabilityResponse {
     isObject(value.available) &&
     Array.isArray(value.preferredTimes) &&
     Array.isArray(value.workWith) &&
-    Array.isArray(value.preferNotWith)
+    Array.isArray(value.preferNotWith) &&
+    typeof value.submittedAt === 'string' &&
+    (value.cycle === undefined || typeof value.cycle === 'string')
   )
 }

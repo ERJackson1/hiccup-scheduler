@@ -1,25 +1,36 @@
 import { useEffect, useRef, useState } from 'react'
 import { slotKey } from '../model/availability'
 import { formatTime12 } from '../model/time'
-import { DAYS, DAY_LABELS, type Day } from '../model/types'
+import { DAYS, DAY_LABELS, type Day, type TimeRange } from '../model/types'
 
 interface Props {
-  /** Open slot starts for each day. */
-  slots: Record<Day, number[]>
+  /** The paintable slots (the schedule's shifts) for each day. */
+  slots: Record<Day, TimeRange[]>
   painted: Set<string>
   onChange: (painted: Set<string>) => void
 }
 
 const SHORT_DAY: Record<Day, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 
+/** "7 AM", or "7–9 AM" for a row whose slots are all one longer shift. */
+function rowLabel(start: number, ranges: TimeRange[]): string {
+  const ends = new Set(ranges.map((r) => r.end))
+  const end = [...ends][0]
+  if (ends.size !== 1 || end - start === 60) return formatTime12(start)
+  const from = formatTime12(start)
+  const to = formatTime12(end)
+  const sameHalf = from.slice(-2) === to.slice(-2)
+  return `${sameHalf ? from.slice(0, -3) : from}–${to}`
+}
+
 /**
  * A week calendar the barista paints by pressing and dragging, with a mouse or a finger.
- * Starting on an empty hour paints; starting on a painted hour erases.
- * Each hour is also a button, so a tap or the keyboard toggles one hour.
+ * Starting on an empty slot paints; starting on a painted slot erases.
+ * Each slot is also a button, so a tap or the keyboard toggles one slot.
  */
 export function PaintGrid({ slots, painted, onChange }: Props) {
   const days = DAYS.filter((d) => slots[d].length > 0)
-  const starts = [...new Set(days.flatMap((d) => slots[d]))].sort((a, b) => a - b)
+  const starts = [...new Set(days.flatMap((d) => slots[d].map((r) => r.start)))].sort((a, b) => a - b)
   const drag = useRef<{ paint: boolean; touched: Set<string> } | null>(null)
   const [, redraw] = useState(0)
   const current = useRef(painted)
@@ -72,23 +83,36 @@ export function PaintGrid({ slots, painted, onChange }: Props) {
           {SHORT_DAY[d]}
         </div>
       ))}
-      {starts.map((start) => (
-        <Row key={start} start={start} days={days} slots={slots} painted={painted} onStart={(key, wasPainted) => {
-          drag.current = { paint: !wasPainted, touched: new Set() }
-          apply(key)
-        }} onToggle={(key) => {
-          const next = new Set(painted)
-          if (next.has(key)) next.delete(key)
-          else next.add(key)
-          onChange(next)
-        }} />
-      ))}
+      {starts.map((start) => {
+        const inRow = days.flatMap((d) => slots[d].filter((r) => r.start === start))
+        return (
+          <Row
+            key={start}
+            start={start}
+            label={rowLabel(start, inRow)}
+            days={days}
+            slots={slots}
+            painted={painted}
+            onStart={(key, wasPainted) => {
+              drag.current = { paint: !wasPainted, touched: new Set() }
+              apply(key)
+            }}
+            onToggle={(key) => {
+              const next = new Set(painted)
+              if (next.has(key)) next.delete(key)
+              else next.add(key)
+              onChange(next)
+            }}
+          />
+        )
+      })}
     </div>
   )
 }
 
 function Row({
   start,
+  label,
   days,
   slots,
   painted,
@@ -96,27 +120,30 @@ function Row({
   onToggle,
 }: {
   start: number
+  label: string
   days: Day[]
-  slots: Record<Day, number[]>
+  slots: Record<Day, TimeRange[]>
   painted: Set<string>
   onStart: (key: string, wasPainted: boolean) => void
   onToggle: (key: string) => void
 }) {
   return (
     <>
-      <div className="paint-hour">{formatTime12(start)}</div>
+      <div className="paint-hour">{label}</div>
       {days.map((day) => {
-        if (!slots[day].includes(start)) return <div key={day} className="paint-cell closed" aria-hidden="true" />
+        const slot = slots[day].find((r) => r.start === start)
+        if (!slot) return <div key={day} className="paint-cell closed" aria-hidden="true" />
         const key = slotKey(day, start)
         const on = painted.has(key)
+        const long = slot.end - slot.start > 60
         return (
           <button
             key={day}
             type="button"
             data-slot={key}
-            className={on ? 'paint-cell on' : 'paint-cell'}
+            className={['paint-cell', on && 'on', long && 'long'].filter(Boolean).join(' ')}
             aria-pressed={on}
-            aria-label={`${DAY_LABELS[day]} ${formatTime12(start)}`}
+            aria-label={`${DAY_LABELS[day]} ${formatTime12(slot.start)} to ${formatTime12(slot.end)}`}
             onPointerDown={(e) => {
               e.preventDefault()
               // Let the pointer move across other cells instead of staying captured by this one.

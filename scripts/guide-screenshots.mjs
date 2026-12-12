@@ -50,25 +50,18 @@ async function shotSection(title, name, maxH) {
   const box = await h.boundingBox()
   await page.screenshot({ path: `${IMG}${name}.png`, clip: { x: box.x - 8, y: box.y - 4, width: box.width + 16, height: Math.min(box.height + 8, maxH ?? 99999) }, captureBeyondViewport: true })
 }
-await shotSection('Semester', 'semester')
-await shotSection('Baristas', 'baristas')
-await shotSection('Semester template: shop hours', 'hours', 520)
-await shotSection('Semester template: shifts', 'shifts', 520)
-await shotSection('Semester template: availability', 'availability-manager')
-// Build automatically with a fixed result
-await page.evaluate(() => { Date.now = () => 42 })
-await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Build schedule automatically')).click())
-await new Promise((r) => setTimeout(r, 1500))
+await shotSection('1. Roster', 'baristas', 560)
+await shotSection('2. Availability', 'availability-manager')
+// Build: wait for the solver in its background worker to finish.
+await page.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Build schedule').click())
+await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === 'Build schedule'), { timeout: 60000 })
+await new Promise((r) => setTimeout(r, 300))
 // Hand-set one shift to show the lock
 { const sel = 'select[aria-label="Add someone to Wednesday 11 AM to 12 PM"]'
   const v = await page.$eval(sel, (s) => [...s.options].map((o) => o.value).filter(Boolean)[0])
   await page.select(sel, v) }
 await new Promise((r) => setTimeout(r, 300))
-await shotSection('Semester template: schedule', 'schedule', 760)
-const sched = await section('Semester template: schedule')
-const rc = await page.evaluateHandle((s) => { const h = [...s.querySelectorAll('h3')].find((x) => x.textContent === 'Hours per barista'); return h }, sched)
-const b1 = await rc.boundingBox(); const sb = await sched.boundingBox()
-await page.screenshot({ path: `${IMG}rulecheck.png`, clip: { x: sb.x - 8, y: b1.y - 6, width: sb.width + 16, height: sb.y + sb.height - b1.y + 10 }, captureBeyondViewport: true })
+await shotSection('3. Build and check', 'schedule', 760)
 // Who's free panel for one shift
 await page.click('button[aria-label="Who\'s free for Tuesday 4 PM to 5 PM"]')
 await new Promise((r) => setTimeout(r, 300))
