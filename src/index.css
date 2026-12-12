@@ -185,3 +185,25 @@ section.posted-day { margin: 0; padding: 0 0 6px; overflow: hidden; }
   section.posted-day { break-inside: avoid; box-shadow: none; }
   .posted-day h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Who's free panel: stays beside the schedule while the manager scrolls. */
+.assignments td.selected { outline: 3px solid var(--teal); outline-offset: -3px; }
+.free-panel {
+  position: fixed; top: 16px; right: 16px; max-height: calc(100vh - 32px); width: 340px; overflow-y: auto; z-index: 20;
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 30px rgba(62, 25, 82, 0.18);
+  padding: 14px 16px;
+}
+.free-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.free-head h3 { margin: 0; }
+.free-list { list-style: none; padding: 0; margin: 8px 0; }
+.free-list li { position: relative; padding: 8px 64px 8px 0; border-top: 1px solid var(--line); }
+.free-list li button { position: absolute; right: 0; top: 10px; padding: 4px 12px; }
+.free-warning { color: var(--danger); font-size: 0.9rem; }
+.free-warning::before { content: '⚠ '; }
+.free-caution { color: var(--muted); font-size: 0.9rem; }
+.free-caution::before { content: '– '; }
+.free-note { color: var(--moss); font-size: 0.9rem; }
+.free-note::before { content: '✓ '; }
+@media (max-width: 600px) {
+  .free-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 70vh; }
+}
