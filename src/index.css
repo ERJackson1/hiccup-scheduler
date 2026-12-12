@@ -39,3 +39,20 @@ table.assignments select { font-size: 0.85rem; padding: 2px 4px; max-width: 130p
 .paint-cell.closed { background: repeating-linear-gradient(45deg, #f1efe8, #f1efe8 4px, #e7e4da 4px, #e7e4da 8px); border: none; }
 .paint-cell:focus-visible { outline: 2px solid #2d6cdf; outline-offset: 1px; }
 @media (max-width: 480px) { .paint-cell { height: 34px; } main { padding: 16px 10px 48px; } }
+
+/* Posted schedule */
+a.button { text-decoration: none; display: inline-block; }
+.posted-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.posted-day { border: 1px solid #e3e1da; border-radius: 6px; padding: 8px 10px; }
+.posted-day h2 { margin: 0 0 6px; }
+.posted-day table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.posted-day td { padding: 2px 4px; vertical-align: top; }
+.posted-day td.when { white-space: nowrap; color: #4a4a45; }
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  :root, body { background: #fff; }
+  .no-print { display: none !important; }
+  .print-page { max-width: none; padding: 0; }
+  .posted-week { grid-template-columns: repeat(5, 1fr); }
+  .posted-day { break-inside: avoid; }
+}

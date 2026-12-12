@@ -5,6 +5,7 @@ import { addResponse } from './model/semesterFile'
 import type { SemesterFile } from './model/types'
 import { AvailabilityPage } from './pages/AvailabilityPage'
 import { ManagerPage } from './pages/ManagerPage'
+import { PrintPage } from './pages/PrintPage'
 import { loadWorkingCopy, saveWorkingCopy } from './storage'
 
 function useHashRoute(): ParsedHash {
@@ -37,6 +38,8 @@ export default function App() {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   }, [route])
 
+  const printKind = /^#print\/(semester|finals)$/.exec(location.hash)?.[1] as 'semester' | 'finals' | undefined
+  if (printKind) return <PrintPage file={file} kind={printKind} />
   if (route.page === 'availability') return <AvailabilityPage request={route.request} />
   if (route.page === 'invalid') {
     return (

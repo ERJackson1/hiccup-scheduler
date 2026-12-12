@@ -19,6 +19,7 @@ import {
   type SemesterFile,
   type ShiftBlock,
 } from '../model/types'
+import { postedWeek, postedWeekCsv } from '../model/exportSchedule'
 import { downloadText } from '../storage'
 
 interface Props {
@@ -352,6 +353,24 @@ export function ManagerPage({ file, onChange }: Props) {
             Build schedule automatically
           </button>
           <span className="muted">Replaces every shift that is not set by hand. You can run it again for a different result.</span>
+        </div>
+        <div className="row">
+          <a className="button" href={`#print/${kind}`}>
+            Print or save as PDF
+          </a>
+          <button
+            type="button"
+            onClick={() =>
+              downloadText(
+                `${fileName(file).replace(/\.json$/, '')}-${kind}-schedule.csv`,
+                postedWeekCsv(postedWeek(file, kind)),
+                'text/csv',
+              )
+            }
+          >
+            Download as spreadsheet (CSV)
+          </button>
+          <span className="muted">Shows who works when, by day. Roles are not included.</span>
         </div>
         <AssignmentGrid
           file={file}
