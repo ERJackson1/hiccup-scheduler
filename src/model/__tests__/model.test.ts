@@ -213,6 +213,26 @@ describe('semester file', () => {
   })
 })
 
+describe('usual staffing from the posted schedules', () => {
+  const needed = (kind: 'semester' | 'finals', day: string) =>
+    newSemesterFile('x').schedules[kind].shifts.filter((s) => s.day === day).map((s) => `${formatTime12(s.start)}:${s.needed}`)
+
+  it('matches the semester template', () => {
+    const daytime = ['11 AM:3', '12 PM:3', '1 PM:3', '2 PM:3', '3 PM:3']
+    expect(needed('semester', 'mon')).toEqual(['7 AM:2', '9 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
+    expect(needed('semester', 'tue')).toEqual(['7 AM:2', '9 AM:3', '10 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
+    expect(needed('semester', 'thu')).toEqual(['7 AM:2', '9 AM:2', '10 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
+    expect(needed('semester', 'fri')).toEqual(['7 AM:2', '9 AM:3', ...daytime, '4 PM:3'])
+  })
+
+  it('matches finals week', () => {
+    const day = ['7 AM:2', '9 AM:3', '10 AM:3', '11 AM:3', '12 PM:3', '1 PM:3', '2 PM:3', '3 PM:3', '4 PM:2', '7 PM:2', '8 PM:3']
+    for (const d of ['mon', 'tue', 'wed']) expect(needed('finals', d)).toEqual(day)
+    expect(needed('finals', 'thu')).toEqual(['7 AM:2', '9 AM:3', '10 AM:3', '11 AM:3'])
+    expect(needed('finals', 'fri')).toEqual([])
+  })
+})
+
 describe('class-period shift times (optional)', () => {
   const layout = layoutFrom(newSemesterFile('x').rules)
   /** Hours with the class-period closures: MWF closed 9:45 to 10:50, dinner reopening at 6:45. */
