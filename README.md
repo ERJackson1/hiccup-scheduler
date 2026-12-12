@@ -20,7 +20,8 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 
 ## Scheduling rules
 
-- Shifts are one hour long with 2 to 3 baristas.
+- Shifts are one hour long with 2 to 3 baristas, except 7 to 9 AM, which is one opening shift.
+- The opening shift (7 to 9 AM) and the 7 PM hour after the dinner break always have exactly 2 baristas.
 - A barista works at most 3 hours in a row, and preferably at least 2.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
