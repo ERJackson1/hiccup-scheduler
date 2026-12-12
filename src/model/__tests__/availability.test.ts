@@ -34,9 +34,10 @@ describe('painted availability', () => {
   })
 
   it('uses the shift times as slots when there are any', () => {
-    const slots = openSlots(regularHours(), classShiftTimes())
+    const hours = { ...regularHours(), mon: [{ start: 420, end: 585 }, { start: 650, end: 1020 }, { start: 1125, end: 1260 }] }
+    const slots = openSlots(hours, classShiftTimes())
     expect(slots.mon.map((m) => m / 60)).toEqual([7, 8 + 50 / 60, 10 + 50 / 60, 11 + 50 / 60, 12 + 50 / 60, 13 + 50 / 60, 14 + 50 / 60, 15 + 50 / 60, 18.75, 19 + 50 / 60])
     const painted = new Set([slotKey('mon', 420), slotKey('mon', 530)])
-    expect(slotsToHours(painted, regularHours(), classShiftTimes()).mon).toEqual([{ start: 420, end: 585 }])
+    expect(slotsToHours(painted, hours, classShiftTimes()).mon).toEqual([{ start: 420, end: 585 }])
   })
 })
