@@ -24,6 +24,13 @@ th { background: #f3efe8; }
 code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
 .toc li { margin-bottom: 2px; }
 .muted { color: #6b6b66; }
+.ex { width: auto; font-size: 9pt; }
+.ex td, .ex th { padding: 2px 6px; text-align: center; min-width: 44px; }
+.ex td.w { background: #6b4226; color: #fff; }
+.check li { list-style: none; margin-left: -18px; }
+.check li::before { content: "\2610  "; font-size: 12pt; }
+dl dt { font-weight: 600; margin-top: 6px; }
+dl dd { margin: 0 0 4px 16px; }
 </style></head><body>
 
 <div class="cover">
@@ -33,7 +40,7 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
     <strong>The app:</strong> erjackson1.github.io/hiccup-scheduler<br>
     <strong>Semester files (private):</strong> github.com/ERJackson1/hiccup-scheduler-data<br>
     <strong>Code (public):</strong> github.com/ERJackson1/hiccup-scheduler<br>
-    <strong>Backup owner:</strong> Ethan
+    <strong>Owner and permanent backup:</strong> Ethan
   </div>
   <h3>Contents</h3>
   <ol class="toc">
@@ -49,6 +56,8 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
     <li>Bringing in data from the old scheduler</li>
     <li>Handing over to the next manager</li>
     <li>Troubleshooting</li>
+    <li>Cycle checklist (one page)</li>
+    <li>Glossary</li>
   </ol>
   <p class="muted">Screenshots use made-up names.</p>
 </div>
@@ -56,7 +65,13 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
 <section>
 <h2>1. How it works in one page</h2>
 <p>You schedule twice a semester. At the start, you build a <strong>semester template</strong>: one week that repeats all semester. Before finals, you build a separate <strong>finals-week schedule</strong>.</p>
-<p>Each time, the cycle is the same:</p>
+<table>
+<tr><th>Schedule</th><th>When to build it</th></tr>
+<tr><td>Semester template (one repeating week)</td><td>Early January for spring, early August for fall</td></tr>
+<tr><td>Finals-week schedule</td><td>Late April for spring, late November for fall</td></tr>
+</table>
+<p>Allow about two weeks: one for baristas to send availability, and a few days to build, check and post.</p>
+<p>Each time, the cycle is the same (section 13 has a one-page checklist):</p>
 <ol>
   <li><strong>Set up:</strong> add baristas, check shop hours and how many baristas each hour needs.</li>
   <li><strong>Collect availability:</strong> send one link to every barista. Each one paints the hours they can work and sends you back a personal link.</li>
@@ -77,25 +92,64 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
 
 <section>
 <h2>2. The Hiccup scheduling philosophy</h2>
-<p>Every shift is <strong>one hour</strong>, usually with 2 or 3 baristas. Because shifts are short, a good schedule groups each person's hours together instead of scattering single hours across the day. The app is built around these rules:</p>
+<p>The Hiccup is staffed by students, so the schedule has to fit around classes. These rules are what make a Hiccup schedule work. The app follows them automatically, but you should understand them so you can judge the result and make good changes by hand.</p>
+
+<h3>Shifts are one hour long, with 2 or 3 baristas</h3>
+<p>Classes start and end at different times every day. One-hour shifts let each barista give exactly the hours they have free between classes, instead of the shop losing someone because a long shift overlaps a lecture. Two or three people per hour is enough to run the bar and handle a rush.</p>
+
+<h3>Keep each person's hours together, in blocks of 2 to 3 hours</h3>
+<p>Because shifts are short, it is easy to end up with a schedule where someone works 8 AM, leaves, comes back at 11 AM, leaves again and returns at 3 PM. That wastes their day and means more handovers behind the bar. Aim for each person to work <strong>one block of 2 to 3 hours</strong> on a day. If someone needs more hours, give them a second block after a real break (for example, a morning block and an evening block), not scattered single hours.</p>
+<div class="two">
+<div>
+<p><strong>Spread out (avoid)</strong></p>
+<table class="ex"><tr><th></th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>1</th><th>2</th><th>3</th></tr>
+<tr><th>Alex</th><td class="w">●</td><td></td><td></td><td class="w">●</td><td></td><td></td><td></td><td class="w">●</td></tr>
+<tr><th>Blair</th><td></td><td class="w">●</td><td></td><td></td><td class="w">●</td><td></td><td class="w">●</td><td></td></tr></table>
+<p class="muted">Three trips each, and a handover almost every hour.</p>
+</div>
+<div>
+<p><strong>Grouped (aim for this)</strong></p>
+<table class="ex"><tr><th></th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>1</th><th>2</th><th>3</th></tr>
+<tr><th>Alex</th><td class="w">●</td><td class="w">●</td><td class="w">●</td><td></td><td></td><td></td><td></td><td></td></tr>
+<tr><th>Blair</th><td></td><td></td><td></td><td></td><td></td><td class="w">●</td><td class="w">●</td><td class="w">●</td></tr></table>
+<p class="muted">Same three hours each, one trip each.</p>
+</div>
+</div>
+
+<h3>No more than 3 hours in a row</h3>
+<p>Three hours keeps energy and service quality up, and it is about as long as most students have between classes. The app will not schedule a fourth hour in a row.</p>
+
+<h3>Closers do not open the next day</h3>
+<p>The evening shift ends at 9 PM, and cleanup runs past that. Opening starts at 7 AM with setup work (equipment, stock, the bar) that a tired person is more likely to get wrong. So whoever works the last hour of a day is never put on the first hour of the next day. The weekly template repeats, so this also applies from the last open day of the week to the first.</p>
+
+<h3>New hires always work with a manager or veteran</h3>
+<p>New hires are still learning drinks, the register and opening and closing routines. Every hour that has a new hire on it must also have a manager or a veteran who can answer questions and catch mistakes. The management team decides who counts as a veteran.</p>
+
+<h3>Hours limits are respected, and finals has no minimum</h3>
+<p>Each barista has a minimum and maximum number of hours a week. The maximum is never exceeded. If someone's availability can't cover their minimum, the app gives them every hour it can and flags it for you to talk to them about. Finals week has no minimum, because everyone's time is tight.</p>
+
+<h3>Preferences are followed when possible</h3>
+<p>Baristas can say which times of day they prefer and who they like working with. The app tries to honour these, but staffing every hour and the rules above come first.</p>
+
 <table>
-<tr><th>Rule</th><th>Why</th><th>How strict</th></tr>
-<tr><td>Keep each barista's hours on a day together</td><td>Coming in for one hour, leaving, and coming back is inconvenient for students between classes.</td><td>Preference</td></tr>
-<tr><td>At least 2 hours in a row</td><td>A single hour is rarely worth the trip.</td><td>Preference</td></tr>
-<tr><td>At most 3 hours in a row</td><td>Keeps energy and service quality up and fits around classes.</td><td>Strict</td></tr>
-<tr><td>Whoever closes one day does not open the next</td><td>Closing at 9 PM and opening at 7 AM leaves too little rest.</td><td>Strict</td></tr>
-<tr><td>Every shift with a new hire includes a manager or veteran</td><td>New hires always have someone experienced beside them.</td><td>Strict</td></tr>
-<tr><td>Stay within each barista's minimum and maximum weekly hours</td><td>Fair hours and respecting limits. Finals week has no minimum.</td><td>Strict (maximum); minimum is flagged if availability can't cover it</td></tr>
-<tr><td>Time-of-day and "like working with" preferences</td><td>Happier staff, better teams.</td><td>Preference</td></tr>
+<tr><th>Rule</th><th>How strict</th></tr>
+<tr><td>Every hour has the number of baristas it needs</td><td>Strict</td></tr>
+<tr><td>Nobody works outside their availability</td><td>Strict</td></tr>
+<tr><td>At most 3 hours in a row</td><td>Strict</td></tr>
+<tr><td>Closers do not open the next day</td><td>Strict</td></tr>
+<tr><td>A manager or veteran on every hour with a new hire</td><td>Strict</td></tr>
+<tr><td>Maximum weekly hours</td><td>Strict</td></tr>
+<tr><td>Minimum weekly hours (semester only)</td><td>Flagged when availability can't cover it</td></tr>
+<tr><td>Hours kept together, at least 2 in a row</td><td>Preference</td></tr>
+<tr><td>Time of day and "like working with"</td><td>Preference</td></tr>
 </table>
-<p><strong>Strict</strong> rules must be met for a usable schedule. <strong>Preferences</strong> are followed as much as possible, and the app tells you when one isn't met. You can adjust the numbers in the app's <em>Scheduling rules</em> section.</p>
-<img src="img/rules.png" style="max-width:70%">
-<h3>Labels</h3>
-<p>Each barista is labelled <strong>new hire</strong>, <strong>veteran</strong> or <strong>manager</strong>. The management team decides who is a veteran. Labels are only used for scheduling and never appear on the posted schedule.</p>
+<p>You can change the numbers in the app's <em>Scheduling rules</em> section. Labels (<strong>new hire</strong>, <strong>veteran</strong>, <strong>manager</strong>) are only used for scheduling and never appear on the posted schedule.</p>
 </section>
 
 <section>
 <h2>3. Setting up a new semester</h2>
+<h3>First, check who has access</h3>
+<p>At the start of every semester, open <strong>github.com/ERJackson1/hiccup-scheduler-data</strong>, then <em>Settings</em>, then <em>Collaborators</em>. Make sure <strong>at least two current managers</strong> are listed, not counting Ethan. If not, add another manager now (section 11). This way the schedule never depends on one person.</p>
 <h3>Start or open the semester</h3>
 <p>Open the app. If you are continuing last semester's roster, press <em>Open semester file</em> and pick the latest file from the data repository (section 9). Otherwise press <em>Start a new semester</em>. Give it a name, such as "Spring 2027".</p>
 <img src="img/semester.png" style="max-width:60%">
@@ -107,6 +161,9 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
 
 <section>
 <h2>3. Setting up (continued): hours and shifts</h2>
+<h3>Scheduling rules</h3>
+<p>Check the numbers match the philosophy in section 2. They are saved in the semester file.</p>
+<img src="img/rules.png" style="max-width:55%">
 <h3>Shop hours</h3>
 <p>Regular hours are filled in for you: Monday to Thursday 7 AM to 5 PM and 7 PM to 9 PM, Friday 7 AM to 5 PM, closed weekends. Change any time, remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours</em> puts the defaults back.</p>
 <img src="img/hours.png" style="max-width:62%">
@@ -207,22 +264,27 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
 
 <section>
 <h2>11. Handing over to the next manager</h2>
-<p>The app and the data belong to GitHub, not to any one person. There are always at least two owners: the active manager and Ethan, the permanent backup.</p>
+<p>The app and the semester files live in two GitHub repositories owned by Ethan's account (<strong>ERJackson1</strong>). Managers are added as <strong>collaborators</strong>, which lets them upload and download semester files.</p>
+<div class="box"><strong>The access rule:</strong> at all times, at least <strong>two current managers</strong> must have access to the data repository. Ethan is the owner and permanent backup, and he does <strong>not</strong> count toward the two. If both managers ever leave at once, contact Ethan to add new ones.</div>
+<p>You only need the data repository to schedule. The app itself is public, so anyone can open it.</p>
+
 <h3>Outgoing manager checklist</h3>
 <ol>
   <li>Save the latest semester file and upload it to the data repository (section 9).</li>
-  <li>In GitHub, add the new manager to both repositories: <em>Settings</em>, then <em>Collaborators</em>, then <em>Add people</em>. Give them write access to the data repo, or ownership once the repos move to a Hiccup organization.</li>
-  <li>Give the new manager this guide.</li>
+  <li>Ask Ethan, or another manager with admin access, to add the new manager: in <strong>hiccup-scheduler-data</strong>, <em>Settings</em>, then <em>Collaborators</em>, then <em>Add people</em>.</li>
+  <li>Give the new manager this guide and the app link.</li>
   <li>If possible, run one scheduling cycle together.</li>
-  <li>Remove yourself afterwards. Ethan stays on as backup.</li>
+  <li><strong>Before removing yourself, check the access rule:</strong> at least two current managers other than you and Ethan must still be listed. If not, add one first.</li>
+  <li>Then remove yourself. Never remove Ethan.</li>
 </ol>
 <h3>Incoming manager checklist</h3>
 <ol>
-  <li>Accept the GitHub invitations.</li>
+  <li>Accept the GitHub invitation (it arrives by email, or under your GitHub notifications).</li>
   <li>Open the app, then open the latest semester file from the data repository.</li>
   <li>Update the roster: remove people who left, add new hires, check labels and hours limits.</li>
-  <li>Follow sections 3 to 9.</li>
+  <li>Follow sections 3 to 9, or the checklist in section 13.</li>
 </ol>
+<p class="muted">If the Hiccup later creates its own GitHub organization, the repositories can be transferred there. The same rule then applies to organization owners: at least two managers, plus Ethan as backup.</p>
 <div class="box">If anything here is wrong or missing, update this guide so the next manager has it right.</div>
 </section>
 
@@ -241,5 +303,61 @@ code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5
 </table>
 <h3>For whoever maintains the code</h3>
 <p>The code repository README explains how to run it. Scheduling rules are in <code>src/model/rules.ts</code>, the automatic scheduler in <code>src/model/engine.ts</code> (its preference weights are in <code>WEIGHTS</code>), and every rule has tests. Every change to <code>main</code> runs the tests and republishes the app.</p>
+</section>
+<section>
+<h2>13. Cycle checklist</h2>
+<p>Print this page and tick it off each time you build a schedule. Use it once in early January or August (semester template) and once in late April or November (finals week).</p>
+<h3>Before</h3>
+<ul class="check">
+  <li>At least two current managers, not counting Ethan, have access to the data repository.</li>
+  <li>Opened the latest semester file (or started a new semester and named it).</li>
+  <li>Roster is up to date: people who left removed, new hires added.</li>
+  <li>Labels checked: new hire, veteran, manager.</li>
+  <li>Minimum and maximum hours checked.</li>
+  <li>On the right tab: <em>Semester template</em> or <em>Finals week</em>.</li>
+  <li>Shop hours correct (finals: copied from the template, then edited).</li>
+  <li>Pressed <em>Rebuild shifts from hours</em> and set baristas needed per hour.</li>
+</ul>
+<h3>Availability</h3>
+<ul class="check">
+  <li>Copied the availability link and sent it to every barista, with a deadline.</li>
+  <li>Opened or pasted every response link in the same browser.</li>
+  <li><em>Waiting on</em> list is empty, or reminders sent.</li>
+  <li>Saved the semester file.</li>
+</ul>
+<h3>Build and check</h3>
+<ul class="check">
+  <li>Pressed <em>Build schedule automatically</em>.</li>
+  <li><em>Must fix</em> list is empty.</li>
+  <li>Read <em>For your attention</em> and talked to anyone flagged.</li>
+  <li>Made hand changes, if any.</li>
+</ul>
+<h3>Finish</h3>
+<ul class="check">
+  <li>Printed or saved the schedule as PDF and posted it.</li>
+  <li>Saved the semester file and uploaded it to the private data repository.</li>
+</ul>
+</section>
+
+<section>
+<h2>14. Glossary</h2>
+<dl>
+  <dt>Availability link</dt><dd>The link you send to baristas. It shows the shop hours and the roster. There is a separate one for the semester template and for finals week.</dd>
+  <dt>Response link</dt><dd>The personal link a barista sends back with their painted hours and preferences.</dd>
+  <dt>Semester template</dt><dd>One week of shifts that repeats all semester.</dd>
+  <dt>Finals-week schedule</dt><dd>A separate one-off schedule for finals, with its own hours.</dd>
+  <dt>Shift</dt><dd>One hour of the shop being open, with a set number of baristas.</dd>
+  <dt>Block (or stretch)</dt><dd>Hours one barista works back to back on a day.</dd>
+  <dt>Opener, closer</dt><dd>Whoever works the first hour of a day, or the last hour of a day.</dd>
+  <dt>Label</dt><dd>New hire, veteran or manager. Used for scheduling only, never shown on the posted schedule.</dd>
+  <dt>Veteran</dt><dd>An experienced barista, as decided by the management team.</dd>
+  <dt>Strict rule, preference</dt><dd>A strict rule must be met for a usable schedule. A preference is followed when possible.</dd>
+  <dt>Set by hand (locked)</dt><dd>An hour you changed yourself. The automatic scheduler never changes it until you press <em>Unlock</em>.</dd>
+  <dt>Semester file</dt><dd>The file holding everything: roster, hours, availability and both schedules. The permanent record.</dd>
+  <dt>Data repository</dt><dd>The private place on GitHub (hiccup-scheduler-data) where semester files are kept.</dd>
+  <dt>Code repository</dt><dd>The public place on GitHub (hiccup-scheduler) where the app's code lives. Never put staff data there.</dd>
+  <dt>Collaborator, owner</dt><dd>GitHub access levels. Ethan owns both repositories; managers are collaborators.</dd>
+  <dt>GitHub</dt><dd>The free website that stores the app and the semester files.</dd>
+</dl>
 </section>
 </body></html>
