@@ -1,4 +1,4 @@
-import { hasExactStaff, layoutFrom, shiftsFromHours } from './defaults'
+import { hasExactStaff, layoutFrom, shiftsFromHours, SHOP_RULES } from './defaults'
 import { normalizeRanges } from './time'
 import {
   DAYS,
@@ -153,7 +153,7 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
   const hours = hoursFrom(data.dayConfigs)
   const defaultNeeded = data.defStaff ?? file.defaults.baristasPerShift
   // The opening and 7 PM shifts keep V2's fixed sizes; other hours keep the old staffing.
-  const shifts = shiftsFromHours(hours, defaultNeeded, layoutFrom(file.rules)).map((s) =>
+  const shifts = shiftsFromHours(hours, defaultNeeded, layoutFrom(SHOP_RULES)).map((s) =>
     hasExactStaff(s) ? s : { ...s, needed: data.shiftCfg?.[`${dayName(s.day)}-${s.start / 60}`] ?? defaultNeeded },
   )
   const shiftIds = new Set(shifts.map((s) => s.id))
@@ -231,10 +231,6 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
     file: {
       ...file,
       baristas,
-      rules:
-        typeof data.minConsec === 'number' && data.minConsec >= 1
-          ? { ...file.rules, preferredMinConsecutiveHours: data.minConsec }
-          : file.rules,
       schedules: {
         ...file.schedules,
         [kind]: { kind, hours, shifts, responses, assignments, lockedShifts },

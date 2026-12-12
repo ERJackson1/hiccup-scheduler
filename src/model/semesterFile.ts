@@ -1,3 +1,4 @@
+import { SHOP_RULES } from './defaults'
 import { DAYS, ROLES, type AvailabilityResponse, type ScheduleKind, type SemesterFile, type WeeklyHours } from './types'
 
 /** Turns the semester file into the text saved to disk. */
@@ -25,7 +26,8 @@ export function parseSemesterFile(text: string): SemesterFile {
   if (problems.length > 0) {
     throw new Error(`This semester file has problems:\n- ${problems.join('\n- ')}`)
   }
-  return data as SemesterFile
+  // The rules are fixed for the shop, so a file's saved rules are replaced with the current ones.
+  return { ...(data as SemesterFile), rules: { ...SHOP_RULES } }
 }
 
 export function checkSemesterFile(data: unknown): string[] {
@@ -50,13 +52,6 @@ export function checkSemesterFile(data: unknown): string[] {
     }
   }
   if (typeof file.defaults !== 'object' || file.defaults === null) problems.push('The default settings are missing.')
-  if (typeof file.rules !== 'object' || file.rules === null) {
-    problems.push('The scheduling rules are missing.')
-  } else if (!(file.rules.maxConsecutiveHours >= 1)) {
-    problems.push('The most hours in a row must be at least 1.')
-  } else if (typeof file.rules.preferredMinConsecutiveHours !== 'number') {
-    problems.push('The preferred shortest stretch of hours is missing.')
-  }
   for (const kind of ['semester', 'finals'] as const) {
     const schedule = file.schedules?.[kind]
     if (!schedule) {

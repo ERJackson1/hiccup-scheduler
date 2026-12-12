@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { checkSchedule, weeklyHours, type Problem } from '../model/rules'
+import { SHOP_RULES } from '../model/defaults'
 import { gridRows, shiftLabel } from '../model/gridRows'
 import { DAYS, DAY_LABELS, ROLE_LABELS, isSenior, type ScheduleKind, type SemesterFile } from '../model/types'
 import { whoIsFree } from '../model/whoIsFree'
@@ -23,7 +24,7 @@ const SEVERITY_LABELS: Record<Problem['severity'], string> = {
  */
 export function AssignmentGrid({ file, kind, onOverride }: Props) {
   const schedule = file.schedules[kind]
-  const problems = checkSchedule({ schedule, baristas: file.baristas, rules: file.rules, defaults: file.defaults })
+  const problems = checkSchedule({ schedule, baristas: file.baristas, rules: SHOP_RULES, defaults: file.defaults })
   const days = DAYS.filter((d) => schedule.shifts.some((s) => s.day === d))
   const name = (id: string) => file.baristas.find((b) => b.id === id)?.name || 'Unnamed'
   const [freeFor, setFreeFor] = useState<string | null>(null)
@@ -57,8 +58,6 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
                 return (
                   <td key={day} className={[short && 'short', freeFor === shift.id && 'selected'].filter(Boolean).join(' ') || undefined}>
                     {mixed && <div className="muted">{shiftLabel(shift)}</div>}
-                    {shift.opening && <div className="muted">Opening, exactly {shift.needed}</div>}
-                    {shift.reopening && <div className="muted">After dinner, exactly {shift.needed}</div>}
                     {people.map((id) => (
                       <div key={id}>
                         {name(id)}{' '}

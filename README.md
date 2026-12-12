@@ -20,11 +20,13 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 
 ## Scheduling rules
 
+These are built in (`SHOP_RULES` in `src/model/defaults.ts`), not settings.
+
 - Shifts are one hour long, except 7 to 9 AM, which is one opening shift. Shift times can be changed per day if needed.
 - Usual staffing: 3 on most hours, and 2 at 4 PM Monday to Thursday (3 on Friday).
 - The opening shift (7 to 9 AM) and the 7 PM hour after dinner always have exactly 2 baristas.
 - Semester hours: 7 AM to 5 PM (closed 10 to 11 AM Mon, Wed, Fri) and 7 to 9 PM Mon to Thu. Usual finals hours: Mon to Wed 7 AM to 5 PM and 7 to 9 PM, Thu 7 AM to noon.
-- A barista works at most 3 hours in a row, and preferably at least 2.
+- A barista works at most 2 hours in a row. A single hour is fine.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
 - Every shift with a new hire includes a manager or veteran. A plain "Barista" label is for anyone the other labels don't fit; they don't count as the experienced person for a new hire.

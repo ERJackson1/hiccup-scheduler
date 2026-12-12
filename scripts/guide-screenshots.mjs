@@ -54,7 +54,6 @@ await shotSection('Semester', 'semester')
 await shotSection('Baristas', 'baristas')
 await shotSection('Semester template: shop hours', 'hours', 520)
 await shotSection('Semester template: shifts', 'shifts', 520)
-await shotSection('Scheduling rules', 'rules')
 await shotSection('Semester template: availability', 'availability-manager')
 // Build automatically with a fixed result
 await page.evaluate(() => { Date.now = () => 42 })
