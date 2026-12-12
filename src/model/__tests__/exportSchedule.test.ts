@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { newSemesterFile } from '../defaults'
+import { plainSemesterFile } from './fixtures'
 import { formatSpan, postedWeek, postedWeekCsv } from '../exportSchedule'
 
 function file() {
-  const f = newSemesterFile('Spring 2027')
+  const f = plainSemesterFile('Spring 2027')
   f.baristas = [
     { id: 'a', name: 'Alex', role: 'manager' },
     { id: 'b', name: 'Blair, Jr.', role: 'newHire' },

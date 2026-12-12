@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { plainHours } from './fixtures'
+import { classShiftTimes, regularHours } from '../defaults'
 import { hoursToSlots, openSlots, slotKey, slotsToHours } from '../availability'
-import { regularHours } from '../defaults'
 
 describe('painted availability', () => {
   it('offers one slot per open hour', () => {
-    const slots = openSlots(regularHours())
+    const slots = openSlots(plainHours())
     expect(slots.mon).toHaveLength(12)
     expect(slots.fri).toHaveLength(10)
     expect(slots.sat).toEqual([])
@@ -12,7 +13,7 @@ describe('painted availability', () => {
 
   it('merges painted neighbours into ranges and keeps the dinner break separate', () => {
     const painted = new Set([slotKey('mon', 900), slotKey('mon', 960), slotKey('mon', 1140), slotKey('tue', 420)])
-    const hours = slotsToHours(painted, regularHours())
+    const hours = slotsToHours(painted, plainHours())
     expect(hours.mon).toEqual([
       { start: 900, end: 1020 },
       { start: 1140, end: 1200 },
@@ -22,13 +23,20 @@ describe('painted availability', () => {
   })
 
   it('ignores painted slots outside open hours', () => {
-    const hours = slotsToHours(new Set([slotKey('sat', 600), slotKey('fri', 1140)]), regularHours())
+    const hours = slotsToHours(new Set([slotKey('sat', 600), slotKey('fri', 1140)]), plainHours())
     expect(hours.sat).toEqual([])
     expect(hours.fri).toEqual([])
   })
 
   it('turns saved availability back into the same painted slots', () => {
     const painted = new Set([slotKey('mon', 420), slotKey('mon', 480), slotKey('thu', 1200)])
-    expect(hoursToSlots(slotsToHours(painted, regularHours()), regularHours())).toEqual(painted)
+    expect(hoursToSlots(slotsToHours(painted, plainHours()), plainHours())).toEqual(painted)
+  })
+
+  it('uses the shift times as slots when there are any', () => {
+    const slots = openSlots(regularHours(), classShiftTimes())
+    expect(slots.mon.map((m) => m / 60)).toEqual([7, 8 + 50 / 60, 10 + 50 / 60, 11 + 50 / 60, 12 + 50 / 60, 13 + 50 / 60, 14 + 50 / 60, 15 + 50 / 60, 18.75, 19 + 50 / 60])
+    const painted = new Set([slotKey('mon', 420), slotKey('mon', 530)])
+    expect(slotsToHours(painted, regularHours(), classShiftTimes()).mon).toEqual([{ start: 420, end: 585 }])
   })
 })

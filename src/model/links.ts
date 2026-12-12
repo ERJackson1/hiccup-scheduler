@@ -13,6 +13,8 @@ export interface AvailabilityRequest {
   kind: ScheduleKind
   roster: { id: string; name: string }[]
   hours: WeeklyHours
+  /** The shift times, when the schedule uses them, so baristas paint whole shifts. */
+  shiftTimes?: WeeklyHours
 }
 
 const REQUEST_PREFIX = 'availability/'
@@ -39,6 +41,7 @@ export function buildRequest(file: SemesterFile, kind: ScheduleKind): Availabili
     kind,
     roster: file.baristas.map(({ id, name }) => ({ id, name })),
     hours: file.schedules[kind].hours,
+    ...(file.schedules[kind].shiftTimes ? { shiftTimes: file.schedules[kind].shiftTimes } : {}),
   }
 }
 
@@ -91,7 +94,8 @@ function isRequest(value: unknown): value is AvailabilityRequest {
     typeof value.semesterName === 'string' &&
     isKind(value.kind) &&
     Array.isArray(value.roster) &&
-    isObject(value.hours)
+    isObject(value.hours) &&
+    (value.shiftTimes === undefined || isObject(value.shiftTimes))
   )
 }
 

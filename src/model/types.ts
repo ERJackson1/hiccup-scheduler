@@ -81,6 +81,11 @@ export interface ScheduleSetup {
    * so a human override always wins (most useful for finals week).
    */
   lockedShifts: string[]
+  /**
+   * Optional shift times for each day, such as 7:00 to 8:50 and 8:50 to 10:45, to match class periods.
+   * A day with times gets exactly those shifts (cut to the open hours); a day without gets one-hour shifts.
+   */
+  shiftTimes?: WeeklyHours
 }
 
 /** Everything the app knows, saved as one file per semester. */

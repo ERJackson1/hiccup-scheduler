@@ -6,7 +6,7 @@ import { TIMES_OF_DAY, type AvailabilityResponse, type TimeOfDay } from '../mode
 import { CopyButton } from './ManagerPage'
 
 export function AvailabilityPage({ request }: { request: AvailabilityRequest }) {
-  const slots = openSlots(request.hours)
+  const slots = openSlots(request.hours, request.shiftTimes)
   const [baristaId, setBaristaId] = useState('')
   const [painted, setPainted] = useState<Set<string>>(new Set())
   const [preferredTimes, setPreferredTimes] = useState<TimeOfDay[]>([])
@@ -24,7 +24,7 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
     const response: AvailabilityResponse = {
       baristaId,
       kind: request.kind,
-      available: slotsToHours(painted, request.hours),
+      available: slotsToHours(painted, request.hours, request.shiftTimes),
       preferredTimes,
       workWith,
       preferNotWith: [],
