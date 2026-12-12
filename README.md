@@ -4,4 +4,37 @@ Barista scheduler for the Hiccup, the student-run coffee shop on campus.
 
 It collects each barista's availability, shift-time preference (morning, afternoon, night) and who they prefer to work with or not, then builds two schedules a semester: a one-week template that repeats, and a separate finals-week schedule.
 
-The app is a static web app with no database or server. All data lives in a semester file kept in this repository, so the only thing to hand over between managers is ownership of this repository.
+The app is a static web app with no database or server, hosted free on GitHub Pages. This code repository is public and must never contain staff names or other personal data.
+
+All staff data lives in semester files kept in a separate **private** repository, `hiccup-scheduler-data`. Managers save the semester file from the app and upload it there.
+
+## How it works
+
+1. The manager adds the baristas, checks the shop hours and sets how many baristas each one-hour shift needs.
+2. The manager copies the availability link and sends it to every barista.
+3. Each barista picks their name, ticks the hours they can work and their preferences, and sends back their personal response link.
+4. The manager opens each response link (or pastes it in), and the app adds it to the semester.
+5. The manager saves the semester file and uploads it to the private `hiccup-scheduler-data` repository, never to this one.
+
+The scheduler builds two schedules a semester: a one-week template that repeats, and a separate finals-week schedule.
+
+## Scheduling rules
+
+- Shifts are one hour long with 2 to 3 baristas.
+- A barista works at most 3 hours in a row, and preferably at least 2.
+- A barista's hours on one day are kept together rather than spread out.
+- Whoever closes one day does not open the next.
+- Every shift with a new hire includes a manager or veteran.
+- Each barista stays within their minimum and maximum weekly hours. If their availability can't cover the minimum, they are scheduled for what they can work and flagged. Finals week has no minimum.
+- "Prefer not to work with" is a preference, not a strict rule.
+
+## Development
+
+```sh
+npm install
+npm run dev     # local app at http://localhost:5173
+npm run check   # type check, lint and tests
+npm run build   # production build in dist/
+```
+
+Every push to `main` runs the checks and publishes the app to GitHub Pages. Turn Pages on once under Settings, Pages, Source: GitHub Actions.

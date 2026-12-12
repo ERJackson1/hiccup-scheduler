@@ -1,0 +1,293 @@
+import { describe, expect, it } from 'vitest'
+import { newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { buildRequest, parseHash, requestHash, responseHash } from '../links'
+import { checkSchedule, stretches } from '../rules'
+import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
+import { covers, formatTime12, normalizeRanges, parseTime } from '../time'
+import type { AvailabilityResponse, SemesterFile } from '../types'
+
+const t = parseTime
+
+function availableAllWeek(baristaId: string, overrides: Partial<AvailabilityResponse> = {}): AvailabilityResponse {
+  return {
+    baristaId,
+    kind: 'semester',
+    available: regularHours(),
+    preferredTimes: [],
+    workWith: [],
+    preferNotWith: [],
+    submittedAt: '2027-01-10T12:00:00.000Z',
+    ...overrides,
+  }
+}
+
+function fileWithStaff(): SemesterFile {
+  const file = newSemesterFile('Spring 2027')
+  file.baristas = [
+    { id: 'm', name: 'Morgan', role: 'manager' },
+    { id: 'v', name: 'Val', role: 'veteran' },
+    { id: 'n', name: 'Nico', role: 'newHire' },
+  ]
+  for (const b of file.baristas) file.schedules.semester.responses[b.id] = availableAllWeek(b.id)
+  return file
+}
+
+function check(file: SemesterFile) {
+  return checkSchedule({
+    schedule: file.schedules.semester,
+    baristas: file.baristas,
+    rules: file.rules,
+    defaults: file.defaults,
+  })
+}
+
+/** Puts these baristas on the given shift ids, replacing whoever was there. */
+function assign(file: SemesterFile, shiftIds: string[], people: string[]) {
+  for (const id of shiftIds) file.schedules.semester.assignments[id] = people
+}
+
+const shiftId = (day: string, hour: number) => `${day}-${hour * 60}-${hour * 60 + 60}`
+
+describe('time helpers', () => {
+  it('parses and formats times', () => {
+    expect(t('07:30')).toBe(450)
+    expect(formatTime12(t('19:00'))).toBe('7 PM')
+    expect(formatTime12(t('12:00'))).toBe('12 PM')
+    expect(() => t('25:00')).toThrow()
+  })
+
+  it('merges overlapping ranges and checks coverage', () => {
+    const merged = normalizeRanges([
+      { start: 600, end: 700 },
+      { start: 420, end: 600 },
+      { start: 900, end: 960 },
+    ])
+    expect(merged).toEqual([
+      { start: 420, end: 700 },
+      { start: 900, end: 960 },
+    ])
+    expect(covers(merged, { start: 480, end: 540 })).toBe(true)
+    expect(covers(merged, { start: 680, end: 740 })).toBe(false)
+  })
+})
+
+describe('default shop hours and shifts', () => {
+  it('matches the regular week: Mon to Thu with an evening reopening, Friday without', () => {
+    const hours = regularHours()
+    expect(hours.mon).toEqual([
+      { start: t('07:00'), end: t('17:00') },
+      { start: t('19:00'), end: t('21:00') },
+    ])
+    expect(hours.fri).toEqual([{ start: t('07:00'), end: t('17:00') }])
+    expect(hours.sat).toEqual([])
+  })
+
+  it('cuts open hours into one-hour shifts', () => {
+    const shifts = shiftsFromHours(regularHours(), 2)
+    // Mon to Thu: 10 daytime + 2 evening hours; Friday: 10.
+    expect(shifts.filter((s) => s.day === 'mon')).toHaveLength(12)
+    expect(shifts.filter((s) => s.day === 'fri')).toHaveLength(10)
+    expect(shifts).toHaveLength(58)
+    expect(shifts.every((s) => s.end - s.start === 60 && s.needed === 2)).toBe(true)
+    expect(shifts.find((s) => s.id === shiftId('mon', 7))?.timeOfDay).toBe('morning')
+    expect(shifts.find((s) => s.id === shiftId('mon', 13))?.timeOfDay).toBe('afternoon')
+    expect(shifts.find((s) => s.id === shiftId('mon', 20))?.timeOfDay).toBe('night')
+  })
+
+  it('makes a short last shift when the shop closes off the hour', () => {
+    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('08:30') }] }
+    const mon = shiftsFromHours(hours, 2).filter((s) => s.day === 'mon')
+    expect(mon.map((s) => [s.start, s.end])).toEqual([
+      [t('07:00'), t('08:00')],
+      [t('08:00'), t('08:30')],
+    ])
+  })
+})
+
+describe('availability links', () => {
+  it('round-trips a request link with names that use accents', () => {
+    const file = fileWithStaff()
+    file.baristas[0].name = 'Zoë Martínez'
+    const parsed = parseHash(`https://example.org/hiccup/${requestHash(buildRequest(file, 'finals'))}`)
+    expect(parsed.page).toBe('availability')
+    if (parsed.page !== 'availability') return
+    expect(parsed.request.kind).toBe('finals')
+    expect(parsed.request.roster[0].name).toBe('Zoë Martínez')
+    expect(parsed.request.hours.fri).toEqual(regularHours().fri)
+  })
+
+  it('round-trips a response link', () => {
+    const response = availableAllWeek('v', { preferNotWith: ['n'] })
+    const parsed = parseHash(responseHash(response))
+    expect(parsed).toEqual({ page: 'response', response })
+  })
+
+  it('reports a damaged link instead of crashing', () => {
+    expect(parseHash('#response/not-real-data').page).toBe('invalid')
+    expect(parseHash('#availability/e30').page).toBe('invalid')
+    expect(parseHash('').page).toBe('manager')
+  })
+})
+
+describe('semester file', () => {
+  it('saves and opens without losing anything', () => {
+    const file = fileWithStaff()
+    expect(parseSemesterFile(serialize(file))).toEqual(file)
+  })
+
+  it('explains what is wrong with a bad file', () => {
+    expect(() => parseSemesterFile('not json')).toThrow(/not valid JSON/)
+    expect(() => parseSemesterFile('{"format":"other"}')).toThrow(/not a Hiccup semester file/)
+    const broken = fileWithStaff() as unknown as Record<string, unknown>
+    delete broken.rules
+    expect(() => parseSemesterFile(JSON.stringify(broken))).toThrow(/scheduling rules are missing/)
+  })
+
+  it('adds a response, replacing an older one from the same barista', () => {
+    let file = fileWithStaff()
+    const newer = availableAllWeek('v', { submittedAt: '2027-01-11T00:00:00.000Z', preferredTimes: ['night'] })
+    file = addResponse(file, newer)
+    expect(file.schedules.semester.responses.v.preferredTimes).toEqual(['night'])
+    expect(() => addResponse(file, availableAllWeek('v'))).toThrow(/newer response/)
+  })
+
+  it('lets the manager override a finals shift by hand and unlock it again', () => {
+    let file = fileWithStaff()
+    const id = shiftId('mon', 9)
+    file = overrideShift(file, 'finals', id, ['v', 'n', 'v'])
+    expect(file.schedules.finals.assignments[id]).toEqual(['v', 'n'])
+    expect(file.schedules.finals.lockedShifts).toEqual([id])
+    expect(file.schedules.semester.lockedShifts).toEqual([])
+    file = overrideShift(file, 'finals', id, null)
+    expect(file.schedules.finals.lockedShifts).toEqual([])
+    expect(file.schedules.finals.assignments[id]).toEqual(['v', 'n'])
+  })
+
+  it('refuses a response from someone not on the roster', () => {
+    expect(() => addResponse(fileWithStaff(), availableAllWeek('stranger'))).toThrow(/not on the roster/)
+  })
+})
+
+describe('scheduling rules', () => {
+  /** A file where only Monday 7 to 8 AM is open, so each test controls every shift. */
+  function tinyFile(): SemesterFile {
+    const file = fileWithStaff()
+    file.defaults.minHours = 0
+    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('21:00') }], tue: [{ start: t('07:00'), end: t('09:00') }] }
+    for (const day of ['wed', 'thu', 'fri'] as const) hours[day] = []
+    file.schedules.semester.hours = hours
+    file.schedules.semester.shifts = shiftsFromHours(hours, 2).map((s) => ({ ...s, needed: 0 }))
+    for (const b of file.baristas) file.schedules.semester.responses[b.id] = availableAllWeek(b.id, { available: structuredClone(hours) })
+    return file
+  }
+
+  const rulesBroken = (file: SemesterFile) => check(file).map((p) => p.rule)
+
+  it('passes a clean schedule', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 9), shiftId('mon', 10)], ['m', 'n'])
+    expect(check(file)).toEqual([])
+  })
+
+  it('flags more than 3 hours in a row', () => {
+    const file = tinyFile()
+    assign(file, [9, 10, 11, 12].map((h) => shiftId('mon', h)), ['m'])
+    expect(rulesBroken(file)).toContain('too-many-in-a-row')
+    assign(file, [shiftId('mon', 12)], [])
+    expect(rulesBroken(file)).not.toContain('too-many-in-a-row')
+  })
+
+  it('prefers a barista’s hours on one day to stay together', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 9), shiftId('mon', 14)], ['v'])
+    expect(stretches(file.schedules.semester, 'v', 'mon')).toHaveLength(2)
+    const problem = check(file).find((p) => p.rule === 'hours-spread-out')
+    expect(problem?.severity).toBe('preference')
+    file.rules.keepHoursTogether = false
+    expect(rulesBroken(file)).not.toContain('hours-spread-out')
+  })
+
+  it('prefers stretches of at least 2 hours, without requiring them', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 9)], ['v'])
+    const short = check(file).find((p) => p.rule === 'short-stretch')
+    expect(short?.severity).toBe('preference')
+    assign(file, [shiftId('mon', 10)], ['v'])
+    expect(rulesBroken(file)).not.toContain('short-stretch')
+  })
+
+  it('does not ask for a longer stretch than the shop is open', () => {
+    const file = tinyFile()
+    file.rules.preferredMinConsecutiveHours = 3
+    // Tuesday is open 7 to 9 AM only, so 2 hours is the longest possible.
+    assign(file, [shiftId('tue', 7), shiftId('tue', 8)], ['v'])
+    expect(rulesBroken(file)).not.toContain('short-stretch')
+  })
+
+  it('stops a closer from opening the next day', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 20), shiftId('tue', 7)], ['v'])
+    expect(rulesBroken(file)).toContain('closer-opens')
+    file.rules.closersDontOpen = false
+    expect(rulesBroken(file)).not.toContain('closer-opens')
+  })
+
+  it('treats the weekly template as repeating, so a Sunday closer cannot open Monday', () => {
+    const file = tinyFile()
+    const hours = { ...file.schedules.semester.hours, sun: [{ start: t('10:00'), end: t('11:00') }] }
+    file.schedules.semester.hours = hours
+    file.schedules.semester.shifts = shiftsFromHours(hours, 0)
+    file.schedules.semester.responses.v = availableAllWeek('v', { available: hours })
+    assign(file, [shiftId('sun', 10), shiftId('mon', 7)], ['v'])
+    expect(rulesBroken(file)).toContain('closer-opens')
+  })
+
+  it('requires a manager or veteran on any shift with a new hire', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 9)], ['n'])
+    expect(rulesBroken(file)).toContain('new-hire-alone')
+    assign(file, [shiftId('mon', 9)], ['n', 'v'])
+    expect(rulesBroken(file)).not.toContain('new-hire-alone')
+  })
+
+  it('catches unavailable, understaffed and double-booked shifts', () => {
+    const file = tinyFile()
+    file.schedules.semester.responses.v.available.mon = [{ start: t('07:00'), end: t('08:00') }]
+    file.schedules.semester.shifts.find((s) => s.id === shiftId('mon', 9))!.needed = 3
+    assign(file, [shiftId('mon', 9)], ['v', 'm', 'm'])
+    expect(rulesBroken(file)).toEqual(expect.arrayContaining(['unavailable', 'understaffed', 'double-booked']))
+  })
+
+  it('counts prefer-not-to-work-with as a preference, not a strict rule', () => {
+    const file = tinyFile()
+    file.schedules.semester.responses.m.preferNotWith = ['v']
+    assign(file, [shiftId('mon', 9), shiftId('mon', 10)], ['m', 'v'])
+    const problems = check(file).filter((p) => p.shiftId === shiftId('mon', 9))
+    expect(problems.map((p) => [p.rule, p.severity])).toEqual([['prefer-not-with', 'preference']])
+  })
+
+  it('skips minimum hours for finals week', () => {
+    const file = fileWithStaff()
+    file.defaults.minHours = 4
+    const finals = file.schedules.finals
+    for (const b of file.baristas) finals.responses[b.id] = availableAllWeek(b.id, { kind: 'finals' })
+    const problems = checkSchedule({ schedule: finals, baristas: file.baristas, rules: file.rules, defaults: file.defaults })
+    expect(problems.some((p) => p.rule === 'min-hours')).toBe(false)
+    expect(check(file).some((p) => p.rule === 'min-hours')).toBe(true)
+  })
+
+  it('enforces max hours and flags minimums that availability cannot cover', () => {
+    const file = tinyFile()
+    file.baristas[1].maxHours = 1
+    assign(file, [shiftId('mon', 9), shiftId('mon', 10)], ['v'])
+    expect(check(file).find((p) => p.rule === 'max-hours')?.severity).toBe('strict')
+
+    // Nico is only free for 2 hours but needs 4: scheduled for what they can, and flagged.
+    file.baristas[2].minHours = 4
+    file.schedules.semester.responses.n.available = { ...regularHours(), mon: [{ start: t('15:00'), end: t('17:00') }] }
+    for (const day of ['tue', 'wed', 'thu', 'fri'] as const) file.schedules.semester.responses.n.available[day] = []
+    assign(file, [shiftId('mon', 15), shiftId('mon', 16)], ['n', 'm'])
+    const min = check(file).find((p) => p.rule === 'min-hours' && p.baristaId === 'n')
+    expect(min?.severity).toBe('flag')
+  })
+})

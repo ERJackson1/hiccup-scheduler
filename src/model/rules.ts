@@ -1,0 +1,240 @@
+import { covers, durationHours } from './time'
+import { DAYS, DAY_LABELS, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
+
+/**
+ * Checks a schedule against every rule and returns what is wrong.
+ * The scheduling engine uses this to grade drafts, and the editor uses it to warn
+ * the manager when a hand edit breaks a rule.
+ *
+ * "strict" problems make a schedule unusable; "preference" problems are allowed
+ * but counted; "flag" problems are shown to the manager without blocking anything.
+ */
+export type Severity = 'strict' | 'preference' | 'flag'
+
+export interface Problem {
+  severity: Severity
+  rule:
+    | 'unavailable'
+    | 'understaffed'
+    | 'double-booked'
+    | 'new-hire-alone'
+    | 'max-hours'
+    | 'min-hours'
+    | 'too-many-in-a-row'
+    | 'short-stretch'
+    | 'closer-opens'
+    | 'hours-spread-out'
+    | 'prefer-not-with'
+  message: string
+  baristaId?: string
+  shiftId?: string
+}
+
+interface Context {
+  schedule: ScheduleSetup
+  baristas: Barista[]
+  rules: SchedulingRules
+  defaults: { minHours: number; maxHours: number }
+}
+
+export function checkSchedule(ctx: Context): Problem[] {
+  return [
+    ...checkShifts(ctx),
+    ...checkHoursLimits(ctx),
+    ...checkDays(ctx),
+    ...checkClosersOpening(ctx),
+  ]
+}
+
+const nameOf = (ctx: Context, id: string) => ctx.baristas.find((b) => b.id === id)?.name ?? 'Unknown barista'
+
+function label(shift: ShiftBlock): string {
+  const h = Math.floor(shift.start / 60)
+  const hour = h % 12 === 0 ? 12 : h % 12
+  return `${DAY_LABELS[shift.day]} ${hour} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+function assigned(ctx: Context, shift: ShiftBlock): string[] {
+  return ctx.schedule.assignments[shift.id] ?? []
+}
+
+function checkShifts(ctx: Context): Problem[] {
+  const problems: Problem[] = []
+  for (const shift of ctx.schedule.shifts) {
+    const listed = assigned(ctx, shift)
+    const people = [...new Set(listed)]
+    if (people.length !== listed.length) {
+      problems.push({ severity: 'strict', rule: 'double-booked', shiftId: shift.id, message: `Someone is listed twice on ${label(shift)}.` })
+    }
+    if (people.length < shift.needed) {
+      problems.push({
+        severity: 'strict',
+        rule: 'understaffed',
+        shiftId: shift.id,
+        message: `${label(shift)} has ${people.length} of ${shift.needed} baristas.`,
+      })
+    }
+    for (const id of people) {
+      const response = ctx.schedule.responses[id]
+      if (!response || !covers(response.available[shift.day] ?? [], shift)) {
+        problems.push({
+          severity: 'strict',
+          rule: 'unavailable',
+          baristaId: id,
+          shiftId: shift.id,
+          message: `${nameOf(ctx, id)} is not available ${label(shift)}.`,
+        })
+      }
+    }
+    const roles = people.map((id) => ctx.baristas.find((b) => b.id === id)?.role)
+    if (roles.includes('newHire') && !roles.some((r) => r === 'manager' || r === 'veteran')) {
+      problems.push({
+        severity: 'strict',
+        rule: 'new-hire-alone',
+        shiftId: shift.id,
+        message: `${label(shift)} has a new hire but no manager or veteran.`,
+      })
+    }
+    for (const id of people) {
+      const avoid = ctx.schedule.responses[id]?.preferNotWith ?? []
+      for (const other of people) {
+        if (avoid.includes(other)) {
+          problems.push({
+            severity: 'preference',
+            rule: 'prefer-not-with',
+            baristaId: id,
+            shiftId: shift.id,
+            message: `${nameOf(ctx, id)} prefers not to work with ${nameOf(ctx, other)} (${label(shift)}).`,
+          })
+        }
+      }
+    }
+  }
+  return problems
+}
+
+export function weeklyHours(schedule: ScheduleSetup, baristaId: string): number {
+  return schedule.shifts
+    .filter((s) => (schedule.assignments[s.id] ?? []).includes(baristaId))
+    .reduce((sum, s) => sum + durationHours(s), 0)
+}
+
+/** Hours a barista could work at most this week, given their availability. */
+export function availableHours(schedule: ScheduleSetup, baristaId: string): number {
+  const response = schedule.responses[baristaId]
+  if (!response) return 0
+  return schedule.shifts
+    .filter((s) => covers(response.available[s.day] ?? [], s))
+    .reduce((sum, s) => sum + durationHours(s), 0)
+}
+
+function checkHoursLimits(ctx: Context): Problem[] {
+  const problems: Problem[] = []
+  for (const b of ctx.baristas) {
+    const hours = weeklyHours(ctx.schedule, b.id)
+    const max = b.maxHours ?? ctx.defaults.maxHours
+    const min = b.minHours ?? ctx.defaults.minHours
+    if (hours > max) {
+      problems.push({ severity: 'strict', rule: 'max-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, over their maximum of ${max}.` })
+    }
+    // Finals week has no minimum hours requirement.
+    if (ctx.schedule.kind !== 'finals' && hours < min) {
+      // Shop rule: if availability can't cover the minimum, schedule what they can and flag it.
+      const possible = availableHours(ctx.schedule, b.id)
+      problems.push(
+        possible < min
+          ? { severity: 'flag', rule: 'min-hours', baristaId: b.id, message: `${b.name} is only available for ${possible} hours, under their minimum of ${min}.` }
+          : { severity: 'strict', rule: 'min-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, under their minimum of ${min}.` },
+      )
+    }
+  }
+  return problems
+}
+
+/** Each barista's worked shifts on one day, as runs of back-to-back shifts. */
+export function stretches(schedule: ScheduleSetup, baristaId: string, day: Day): ShiftBlock[][] {
+  const worked = schedule.shifts
+    .filter((s) => s.day === day && (schedule.assignments[s.id] ?? []).includes(baristaId))
+    .sort((a, b) => a.start - b.start)
+  const runs: ShiftBlock[][] = []
+  for (const shift of worked) {
+    const run = runs[runs.length - 1]
+    if (run && run[run.length - 1].end === shift.start) run.push(shift)
+    else runs.push([shift])
+  }
+  return runs
+}
+
+function checkDays(ctx: Context): Problem[] {
+  const problems: Problem[] = []
+  for (const b of ctx.baristas) {
+    for (const day of DAYS) {
+      const runs = stretches(ctx.schedule, b.id, day)
+      for (const run of runs) {
+        const hours = run.reduce((sum, s) => sum + durationHours(s), 0)
+        if (hours > ctx.rules.maxConsecutiveHours) {
+          problems.push({
+            severity: 'strict',
+            rule: 'too-many-in-a-row',
+            baristaId: b.id,
+            message: `${b.name} works ${hours} hours in a row on ${DAY_LABELS[day]} (limit ${ctx.rules.maxConsecutiveHours}).`,
+          })
+        }
+        // A short stretch is only worth noting when the shop is open long enough for a longer one.
+        const openLength = openStretchHours(ctx.schedule, run[0])
+        const preferred = ctx.rules.preferredMinConsecutiveHours
+        if (hours < preferred && openLength >= preferred) {
+          problems.push({
+            severity: 'preference',
+            rule: 'short-stretch',
+            baristaId: b.id,
+            message: `${b.name} works only ${hours} hour${hours === 1 ? '' : 's'} in a row on ${DAY_LABELS[day]} (${preferred} preferred).`,
+          })
+        }
+      }
+      if (ctx.rules.keepHoursTogether && runs.length > 1) {
+        problems.push({
+          severity: 'preference',
+          rule: 'hours-spread-out',
+          baristaId: b.id,
+          message: `${b.name}'s hours on ${DAY_LABELS[day]} are split into ${runs.length} separate stretches.`,
+        })
+      }
+    }
+  }
+  return problems
+}
+
+/** How many hours the shop is open without a break around this shift. */
+function openStretchHours(schedule: ScheduleSetup, shift: ShiftBlock): number {
+  const range = (schedule.hours[shift.day] ?? []).find((r) => r.start <= shift.start && r.end >= shift.end)
+  return range ? durationHours(range) : durationHours(shift)
+}
+
+/** The weekly template repeats, so Sunday is followed by Monday. */
+function nextDay(day: Day): Day {
+  return DAYS[(DAYS.indexOf(day) + 1) % DAYS.length]
+}
+
+function checkClosersOpening(ctx: Context): Problem[] {
+  if (!ctx.rules.closersDontOpen) return []
+  const problems: Problem[] = []
+  for (const day of DAYS) {
+    const today = ctx.schedule.shifts.filter((s) => s.day === day)
+    const tomorrow = ctx.schedule.shifts.filter((s) => s.day === nextDay(day))
+    if (today.length === 0 || tomorrow.length === 0) continue
+    const closing = today.reduce((a, b) => (b.end > a.end ? b : a))
+    const opening = tomorrow.reduce((a, b) => (b.start < a.start ? b : a))
+    for (const id of assigned(ctx, closing)) {
+      if (assigned(ctx, opening).includes(id)) {
+        problems.push({
+          severity: 'strict',
+          rule: 'closer-opens',
+          baristaId: id,
+          message: `${nameOf(ctx, id)} closes ${DAY_LABELS[day]} and opens ${DAY_LABELS[nextDay(day)]}.`,
+        })
+      }
+    }
+  }
+  return problems
+}
