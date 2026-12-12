@@ -94,6 +94,22 @@ export function layoutFrom(rules: SchedulingRules): ShiftLayout {
   }
 }
 
+/** How many baristas a shift needs, by day and start time. A plain number means every shift. */
+export type Staffing = number | ((day: Day, start: number) => number)
+
+/**
+ * The shop's usual staffing (from the posted schedules): 3 baristas on most hours, 2 on the
+ * 4 PM hour Monday to Thursday (3 on Friday). The 7 to 9 AM opening and 7 PM shift are fixed at 2 by the rules.
+ * In the semester template, Thursday 9 AM also has 2.
+ */
+export function usualStaffing(kind: ScheduleKind, base = 3): Staffing {
+  return (day, start) => {
+    if (start === t('16:00') && day !== 'fri') return 2
+    if (kind === 'semester' && day === 'thu' && start === t('09:00')) return 2
+    return base
+  }
+}
+
 /** True for shifts that always have exactly `needed` baristas, never more. */
 export function hasExactStaff(shift: ShiftBlock): boolean {
   return Boolean(shift.opening || shift.reopening)
@@ -111,10 +127,11 @@ const EVENING = 17 * 60
  */
 export function shiftsFromHours(
   hours: WeeklyHours,
-  needed: number,
+  staffing: Staffing,
   layout?: ShiftLayout,
   shiftTimes?: WeeklyHours,
 ): ShiftBlock[] {
+  const neededFor = typeof staffing === 'number' ? () => staffing : staffing
   const shifts: ShiftBlock[] = []
   for (const day of DAYS) {
     const times = shiftTimes?.[day]?.length ? [...shiftTimes[day]].sort((a, b) => a.start - b.start) : undefined
@@ -142,7 +159,7 @@ export function shiftsFromHours(
         if (isOpening) shifts.push({ ...makeShift(day, piece.start, piece.end, layout.openingBaristas), opening: true })
         else if (isReopening)
           shifts.push({ ...makeShift(day, piece.start, piece.end, layout.reopeningBaristas), reopening: true })
-        else shifts.push(makeShift(day, piece.start, piece.end, needed))
+        else shifts.push(makeShift(day, piece.start, piece.end, neededFor(day, piece.start)))
       }
     }
   }
@@ -156,7 +173,7 @@ export function makeShift(day: Day, start: number, end: number, needed: number):
 export function emptySchedule(
   kind: ScheduleKind,
   hours: WeeklyHours,
-  needed: number,
+  needed: Staffing,
   layout?: ShiftLayout,
   shiftTimes?: WeeklyHours,
 ): ScheduleSetup {
@@ -172,7 +189,7 @@ export function emptySchedule(
 }
 
 export function newSemesterFile(semesterName: string): SemesterFile {
-  const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 2 }
+  const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 3 }
   // Opening is one 2-hour shift (7 to 9 AM) with exactly 2 baristas; 7 PM after dinner also has exactly 2.
   const rules: SchedulingRules = {
     maxConsecutiveHours: 3,
@@ -192,8 +209,8 @@ export function newSemesterFile(semesterName: string): SemesterFile {
     defaults,
     rules,
     schedules: {
-      semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift, layout),
-      finals: emptySchedule('finals', finalsHours(), defaults.baristasPerShift, layout),
+      semester: emptySchedule('semester', regularHours(), usualStaffing('semester', defaults.baristasPerShift), layout),
+      finals: emptySchedule('finals', finalsHours(), usualStaffing('finals', defaults.baristasPerShift), layout),
     },
   }
 }

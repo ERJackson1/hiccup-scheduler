@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { AssignmentGrid } from '../components/AssignmentGrid'
 import { generateSchedule } from '../model/engine'
 import { HoursEditor } from '../components/HoursEditor'
-import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import {
+  classShiftTimes,
+  finalsHours,
+  layoutFrom,
+  newSemesterFile,
+  regularHours,
+  shiftsFromHours,
+  usualStaffing,
+} from '../model/defaults'
 import { gridRows, shiftLabel } from '../model/gridRows'
 import { buildRequest, parseHash, requestHash } from '../model/links'
 import { looksLikeOldScheduler, importOldScheduler } from '../model/importOld'
@@ -39,6 +47,15 @@ export function ManagerPage({ file, onChange }: Props) {
 
   function updateSchedule(next: Partial<ScheduleSetup>) {
     onChange({ ...file, schedules: { ...file.schedules, [kind]: { ...schedule, ...next } } })
+  }
+
+  /** Puts back the shop's usual hours, one-hour shifts and staffing for this schedule. Assignments are kept. */
+  function resetToUsual() {
+    const hours = kind === 'finals' ? finalsHours() : regularHours()
+    const defaults = { ...file.defaults, baristasPerShift: 3 }
+    const shifts = shiftsFromHours(hours, usualStaffing(kind, 3), layoutFrom(file.rules))
+    const next: ScheduleSetup = { ...schedule, hours, shifts, shiftTimes: undefined }
+    onChange({ ...file, defaults, schedules: { ...file.schedules, [kind]: next } })
   }
 
   function updateBarista(id: string, next: Partial<Barista>) {
@@ -233,9 +250,8 @@ export function ManagerPage({ file, onChange }: Props) {
           </button>
         )}
         <HoursEditor hours={schedule.hours} onChange={(hours) => updateSchedule({ hours })} />
-        <button type="button" className="link" onClick={() => updateSchedule({ hours: kind === 'finals' ? finalsHours() : regularHours() })}
-        >
-          {kind === 'finals' ? 'Reset to usual finals hours' : 'Reset to regular hours'}
+        <button type="button" onClick={resetToUsual}>
+          {kind === 'finals' ? 'Reset to usual finals hours and staffing' : 'Reset to regular hours and staffing'}
         </button>
       </section>
 
@@ -243,8 +259,9 @@ export function ManagerPage({ file, onChange }: Props) {
         <h2>{KIND_LABELS[kind]}: shifts</h2>
         <p className="muted">
           Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
-          dinner (7 PM) also has exactly 2. Every other shift is one hour: set how many baristas each needs (usually 2
-          or 3). After changing the shop hours, the shift times or these rules, press Rebuild shifts.
+          dinner (7 PM) also has exactly 2. Every other shift is one hour. Rebuilding fills in the usual numbers: 3 on
+          most hours, 2 at 4 PM Monday to Thursday, and 2 at 9 AM on Thursday in the semester template. Change any
+          shift here. After changing the shop hours, the shift times or these rules, press Rebuild shifts.
         </p>
         <details>
           <summary>Change the shift times</summary>
@@ -278,7 +295,7 @@ export function ManagerPage({ file, onChange }: Props) {
             updateSchedule({
               shifts: shiftsFromHours(
                 schedule.hours,
-                file.defaults.baristasPerShift,
+                usualStaffing(kind, file.defaults.baristasPerShift),
                 layoutFrom(file.rules),
                 schedule.shiftTimes,
               ),
