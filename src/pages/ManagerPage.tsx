@@ -3,6 +3,7 @@ import { AssignmentGrid } from '../components/AssignmentGrid'
 import { HoursEditor } from '../components/HoursEditor'
 import { newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
 import { buildRequest, parseHash, requestHash } from '../model/links'
+import { looksLikeOldScheduler, importOldScheduler } from '../model/importOld'
 import { addResponse, fileName, overrideShift, parseSemesterFile, serialize } from '../model/semesterFile'
 import { formatTime12 } from '../model/time'
 import {
@@ -47,7 +48,16 @@ export function ManagerPage({ file, onChange }: Props) {
     input.value = ''
     if (!chosen) return
     try {
-      onChange(parseSemesterFile(await chosen.text()))
+      const text = await chosen.text()
+      const data = safeJson(text)
+      if (looksLikeOldScheduler(data)) {
+        // A file exported by the old scheduler goes into whichever schedule tab is open.
+        const result = importOldScheduler(file, data, kind)
+        onChange(result.file)
+        setMessage(`Imported ${chosen.name} from the old scheduler into ${KIND_LABELS[kind]}. ${result.notes.join(' ')}`)
+        return
+      }
+      onChange(parseSemesterFile(text))
       setMessage(`Opened ${chosen.name}.`)
     } catch (error) {
       setMessage((error as Error).message)
@@ -91,6 +101,10 @@ export function ManagerPage({ file, onChange }: Props) {
 
       <section>
         <h2>Semester</h2>
+        <p className="muted">
+          To bring in data from the old scheduler, first pick the Semester template or Finals week tab below, then
+          open the old scheduler's export file here.
+        </p>
         <label>
           Semester name{' '}
           <input value={file.semesterName} onChange={(e) => onChange({ ...file, semesterName: e.target.value })} />
@@ -99,7 +113,7 @@ export function ManagerPage({ file, onChange }: Props) {
           <button type="button" onClick={() => downloadText(fileName(file), serialize(file))}>
             Save semester file
           </button>
-          <label className="button">
+          <label className="button" title="Also opens a file exported from the old scheduler">
             Open semester file
             <input type="file" accept=".json,application/json" hidden onChange={(e) => openFile(e.target)} />
           </label>
@@ -313,6 +327,14 @@ export function ManagerPage({ file, onChange }: Props) {
       </section>
     </main>
   )
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
 }
 
 function confirmReplace(): boolean {

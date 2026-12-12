@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Real staff data must never be committed. Keep exports and semester files with real names out of git history
+# unless they are meant to be stored here on purpose.
+scheduler-data*.json
