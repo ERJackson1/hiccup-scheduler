@@ -44,347 +44,229 @@ code { background: var(--lavender); color: var(--aubergine); padding: 1px 4px; b
 dl dt { font-weight: 600; margin-top: 6px; color: var(--aubergine); }
 dl dd { margin: 0 0 4px 16px; }
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.step { display: inline-block; background: var(--aubergine); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 10pt; margin-right: 6px; vertical-align: 2px; }
+.big { font-size: 11.5pt; }
+.big li { margin-bottom: 6px; }
+.rules td:first-child { width: 42%; font-weight: 600; color: var(--aubergine); }
+.shot { max-width: 92%; margin-left: auto; margin-right: auto; }
+.phone-row { display: grid; grid-template-columns: 1fr 190px; gap: 18px; align-items: start; }
+.phone-row { break-inside: avoid; }
+.phone-row .phone img { width: 190px; height: 560px; object-fit: cover; object-position: top; }
+
 </style></head><body>
 
 <div class="cover">
   <h1>Hiccup Scheduler</h1>
-  <div class="sub">Manager guide: how to build, publish and hand over the barista schedule</div>
+  <div class="sub">Manager guide: build, post and hand over the barista schedule</div>
   <div class="box">
     <strong>The app:</strong> erjackson1.github.io/hiccup-scheduler<br>
-    <strong>Semester files (private):</strong> github.com/ERJackson1/hiccup-scheduler-data<br>
-    <strong>Code (public):</strong> github.com/ERJackson1/hiccup-scheduler<br>
+    <strong>Saved semester files (private):</strong> github.com/ERJackson1/hiccup-scheduler-data<br>
     <strong>Owner and permanent backup:</strong> Ethan
   </div>
-  <h3>Contents</h3>
+  <h3>Inside</h3>
   <ol class="toc">
-    <li>How it works in one page</li>
-    <li>The Hiccup scheduling philosophy</li>
-    <li>Setting up a new semester</li>
-    <li>Collecting availability</li>
-    <li>Building and checking the schedule</li>
-    <li>Changing shifts by hand</li>
+    <li>Quick start (one page)</li>
+    <li>The shop rules</li>
+    <li>Step by step: set up, collect availability, build, change by hand, post, save</li>
     <li>Finals week</li>
-    <li>Posting the schedule</li>
-    <li>Saving your work</li>
-    <li>Bringing in data from the old scheduler</li>
     <li>Handing over to the next manager</li>
-    <li>Troubleshooting</li>
-    <li>Cycle checklist (one page)</li>
-    <li>Glossary</li>
+    <li>Printable checklist</li>
+    <li>Help and glossary</li>
   </ol>
   <p class="muted">Screenshots use made-up names.</p>
 </div>
 
 <section>
-<h2>1. How it works in one page</h2>
-<p>You schedule twice a semester. At the start, you build a <strong>semester template</strong>: one week that repeats all semester. Before finals, you build a separate <strong>finals-week schedule</strong>.</p>
+<h2>1. Quick start</h2>
+<p class="big">You make <strong>two schedules a semester</strong>:</p>
 <table>
-<tr><th>Schedule</th><th>When to build it</th></tr>
-<tr><td>Semester template (one repeating week)</td><td>Early January for spring, early August for fall</td></tr>
-<tr><td>Finals-week schedule</td><td>Late April for spring, late November for fall</td></tr>
+<tr><th>Schedule</th><th>What it is</th><th>When to make it</th></tr>
+<tr><td>Semester template</td><td>One week that repeats all semester</td><td>Early January (spring), early August (fall)</td></tr>
+<tr><td>Finals week</td><td>A one-off week with finals hours</td><td>Late April (spring), late November (fall)</td></tr>
 </table>
-<p>Allow about two weeks: one for baristas to send availability, and a few days to build, check and post.</p>
-<p>Each time, the cycle is the same (section 13 has a one-page checklist):</p>
-<ol>
-  <li><strong>Set up:</strong> add baristas, check shop hours and how many baristas each shift needs.</li>
-  <li><strong>Collect availability:</strong> send one link to every barista. Each one paints the hours they can work and sends you back a personal link.</li>
-  <li><strong>Build:</strong> press <em>Build schedule automatically</em>. The app follows every shop rule.</li>
-  <li><strong>Review:</strong> read the rule check, and change any shift by hand if needed.</li>
-  <li><strong>Post:</strong> print it or save it as a PDF for staff.</li>
-  <li><strong>Save:</strong> download the semester file and upload it to the private data repository.</li>
+<p>Give yourself about two weeks: one for baristas to answer, a few days to build and post.</p>
+<h3>The six steps</h3>
+<ol class="big">
+  <li><strong>Set up.</strong> Open the app, add every barista, check the shop hours.</li>
+  <li><strong>Collect availability.</strong> Send baristas one link. Each sends back their own link.</li>
+  <li><strong>Build.</strong> Press <em>Build schedule automatically</em>.</li>
+  <li><strong>Check.</strong> Fix anything under <em>Must fix</em>. Change shifts by hand if you want.</li>
+  <li><strong>Post.</strong> Press <em>Print or save as PDF</em>.</li>
+  <li><strong>Save.</strong> Press <em>Save semester file</em> and upload it to the private data repository.</li>
 </ol>
-<div class="box">The app has no accounts, server or database, and costs nothing. Your work is kept in your browser while you work, but the <strong>semester file is the real record</strong>. Always save it at the end (section 9).</div>
-<h3>What you need</h3>
-<ul>
-  <li>A computer with Chrome, Edge, Safari or Firefox.</li>
-  <li>A GitHub account added as an owner by the current manager or Ethan (section 11).</li>
-  <li>A way to message every barista (group chat or email) to send the availability link.</li>
-</ul>
-<div class="box warn">Use the same browser on the same computer for a whole scheduling cycle. A different browser or computer will not see your work until you open the semester file there.</div>
+<h3>Three things to never forget</h3>
+<div class="box"><strong>Save the semester file.</strong> The browser only keeps a temporary copy. The file is the real record, and the next manager needs it.</div>
+<div class="box"><strong>Use one browser on one computer</strong> for the whole cycle, or open the semester file again wherever you switch to.</div>
+<div class="box"><strong>Keep two managers with access</strong> to the data repository at all times, not counting Ethan (section 5).</div>
 </section>
 
 <section>
-<h2>2. The Hiccup scheduling philosophy</h2>
-<p>The Hiccup is staffed by students, so the schedule has to fit around classes. These rules are what make a Hiccup schedule work. The app follows them automatically, but you should understand them so you can judge the result and make good changes by hand.</p>
-
-<h3>Shifts are one hour long, with 2 or 3 baristas</h3>
-<p>Classes start and end at different times every day. One-hour shifts let each barista give exactly the hours they have free between classes, instead of the shop losing someone because a long shift overlaps a lecture. Two or three people per hour is enough to run the bar and handle a rush.</p>
-<table>
-<tr><th></th><th>Semester template</th><th>Finals week (usual)</th></tr>
-<tr><td>Monday, Wednesday</td><td>7 AM to 5 PM, closed 10 to 11 AM; 7 to 9 PM</td><td>7 AM to 5 PM; 7 to 9 PM</td></tr>
-<tr><td>Tuesday</td><td>7 AM to 5 PM; 7 to 9 PM</td><td>7 AM to 5 PM; 7 to 9 PM</td></tr>
-<tr><td>Thursday</td><td>7 AM to 5 PM; 7 to 9 PM</td><td>7 AM to noon</td></tr>
-<tr><td>Friday</td><td>7 AM to 5 PM, closed 10 to 11 AM</td><td>Closed</td></tr>
+<h2>2. The shop rules</h2>
+<p>The app follows these automatically. Knowing them helps you judge the result and make good changes by hand.</p>
+<table class="rules">
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td>7 to 9 AM is one opening shift with exactly 2 people</td><td>The same two set up and stay through the first rush.</td></tr>
+<tr><td>7 PM after dinner has exactly 2 people</td><td>A quiet reopening hour.</td></tr>
+<tr><td>Other hours have 3 (2 at 4 PM Monday to Thursday)</td><td>Enough to run the bar and handle a rush.</td></tr>
+<tr><td>At most 3 hours in a row</td><td>Keeps energy and service up.</td></tr>
+<tr><td>Keep each person's hours together (2 to 3 in a row)</td><td>One trip in, fewer handovers. A preference, not a must.</td></tr>
+<tr><td>Whoever closes doesn't open the next day</td><td>Late cleanup then early setup leads to mistakes.</td></tr>
+<tr><td>A new hire always works with a manager or veteran</td><td>Someone is there to answer questions. Managers decide who is a veteran.</td></tr>
+<tr><td>Nobody works outside their availability, or over their maximum hours</td><td>Classes come first.</td></tr>
+<tr><td>Minimum hours (semester only)</td><td>If someone's availability can't reach it, they get what they can and you're told.</td></tr>
+<tr><td>Time-of-day and "like working with" choices</td><td>Followed when possible.</td></tr>
 </table>
-<h3>Two fixed shifts: the 7 AM opening and the 7 PM shift after dinner</h3>
-<p><strong>7 to 9 AM is one opening shift</strong>, not two hours. The same two people set up the bar and stay through the first rush, so setup is never handed over half done. <strong>The opening shift always has exactly 2 baristas.</strong> The <strong>7 PM hour</strong>, when the shop reopens after dinner, also always has <strong>exactly 2 baristas</strong>. Most other hours have 3. The 4 PM hour has 2 Monday to Thursday (3 on Friday), and 8 PM has 3. The opening counts as 2 hours toward the 3-hours-in-a-row limit, so an opener works at most one more hour straight after it.</p>
+<h3>Usual hours</h3>
+<table>
+<tr><th></th><th>Semester template</th><th>Finals week</th></tr>
+<tr><td>Mon, Wed</td><td>7 AM to 5 PM (closed 10 to 11 AM), 7 to 9 PM</td><td>7 AM to 5 PM, 7 to 9 PM</td></tr>
+<tr><td>Tue</td><td>7 AM to 5 PM, 7 to 9 PM</td><td>7 AM to 5 PM, 7 to 9 PM</td></tr>
+<tr><td>Thu</td><td>7 AM to 5 PM, 7 to 9 PM</td><td>7 AM to noon</td></tr>
+<tr><td>Fri</td><td>7 AM to 5 PM (closed 10 to 11 AM)</td><td>Closed</td></tr>
+</table>
+<p class="muted">Labels (new hire, veteran, manager) are only for scheduling. They never appear on the posted schedule.</p>
+</section>
 
-<h3>Keep each person's hours together, in blocks of 2 to 3 hours</h3>
-<p>Because shifts are short, it is easy to end up with a schedule where someone works 8 AM, leaves, comes back at 11 AM, leaves again and returns at 3 PM. That wastes their day and means more handovers behind the bar. Aim for each person to work <strong>one block of 2 to 3 hours</strong> on a day. If someone needs more hours, give them a second block after a real break (for example, a morning block and an evening block), not scattered single hours.</p>
-<div class="two">
+<section>
+<h2>3. Step by step</h2>
+<h3><span class="step">1</span>Set up</h3>
+<ol>
+  <li>Open the app. Press <em>Open semester file</em> to continue last semester's roster, or <em>Start a new semester</em> and name it (for example "Spring 2027").</li>
+  <li>Press <em>Add barista</em> for each person. Pick their label. Leave hours blank to use the defaults.</li>
+  <li>Check the shop hours. If they look wrong, press <em>Reset to regular hours and staffing</em>.</li>
+</ol>
+<img class="shot" src="img/baristas.png" style="max-width:78%">
+<div class="box">Add <strong>everyone</strong> before sending the availability link. Anyone added later needs a new link.</div>
+</section>
+
+<section class="pagebreak">
+<h3><span class="step">2</span>Collect availability</h3>
+<div class="phone-row">
 <div>
-<p><strong>Spread out (avoid)</strong></p>
-<table class="ex"><tr><th></th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>1</th><th>2</th><th>3</th></tr>
-<tr><th>Alex</th><td class="w">●</td><td></td><td></td><td class="w">●</td><td></td><td></td><td></td><td class="w">●</td></tr>
-<tr><th>Blair</th><td></td><td class="w">●</td><td></td><td></td><td class="w">●</td><td></td><td class="w">●</td><td></td></tr></table>
-<p class="muted">Three trips each, and a handover almost every hour.</p>
+<ol>
+  <li>In the <em>availability</em> section, press <em>Copy link</em> and send it to every barista with a deadline.</li>
+  <li>Each barista picks their name, paints the hours they can work, and presses <em>Get my response link</em>.</li>
+  <li>When their link comes back, open it in the browser you schedule in, or paste it under <em>Paste a response link</em>.</li>
+  <li>Watch the <em>Waiting on</em> list and remind anyone still on it.</li>
+</ol>
+<img src="img/availability-manager.png">
 </div>
-<div>
-<p><strong>Grouped (aim for this)</strong></p>
-<table class="ex"><tr><th></th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>1</th><th>2</th><th>3</th></tr>
-<tr><th>Alex</th><td class="w">●</td><td class="w">●</td><td class="w">●</td><td></td><td></td><td></td><td></td><td></td></tr>
-<tr><th>Blair</th><td></td><td></td><td></td><td></td><td></td><td class="w">●</td><td class="w">●</td><td class="w">●</td></tr></table>
-<p class="muted">Same three hours each, one trip each.</p>
+<div class="phone"><img src="img/barista-phone.png"><p class="muted">What a barista sees on a phone.</p></div>
 </div>
-</div>
+</section>
 
-<h3>No more than 3 hours in a row</h3>
-<p>Three hours keeps energy and service quality up, and it is about as long as most students have between classes. The app will not schedule a fourth hour in a row.</p>
-
-<h3>Closers do not open the next day</h3>
-<p>The evening shift ends at 9 PM, and cleanup runs past that. Opening starts at 7 AM with setup work (equipment, stock, the bar) that a tired person is more likely to get wrong. So whoever works the last hour of a day is never put on the opening shift of the next day. The weekly template repeats, so this also applies from the last open day of the week to the first.</p>
-
-<h3>New hires always work with a manager or veteran</h3>
-<p>New hires are still learning drinks, the register and opening and closing routines. Every hour that has a new hire on it must also have a manager or a veteran who can answer questions and catch mistakes. The management team decides who counts as a veteran.</p>
-
-<h3>Hours limits are respected, and finals has no minimum</h3>
-<p>Each barista has a minimum and maximum number of hours a week. The maximum is never exceeded. If someone's availability can't cover their minimum, the app gives them every hour it can and flags it for you to talk to them about. Finals week has no minimum, because everyone's time is tight.</p>
-
-<h3>Preferences are followed when possible</h3>
-<p>Baristas can say which times of day they prefer and who they like working with. The app tries to honour these, but staffing every hour and the rules above come first.</p>
-
-<h3 style="break-before:page">The rules at a glance</h3>
+<section>
+<h3><span class="step">3</span>Build, and <span class="step">4</span> check</h3>
+<p>Press <em>Build schedule automatically</em>. Press it again for a different arrangement. Then read the check under the schedule:</p>
 <table>
-<tr><th>Rule</th><th>How strict</th></tr>
-<tr><td>Every shift has the number of baristas it needs</td><td>Strict</td></tr>
-<tr><td>Exactly 2 on the opening shift and the first shift after dinner, never 3</td><td>Strict</td></tr>
-<tr><td>Nobody works outside their availability</td><td>Strict</td></tr>
-<tr><td>At most 3 hours in a row</td><td>Strict</td></tr>
-<tr><td>Closers do not open the next day</td><td>Strict</td></tr>
-<tr><td>A manager or veteran on every shift with a new hire</td><td>Strict</td></tr>
-<tr><td>Maximum weekly hours</td><td>Strict</td></tr>
-<tr><td>Minimum weekly hours (semester only)</td><td>Flagged when availability can't cover it</td></tr>
-<tr><td>Hours kept together, at least 2 in a row</td><td>Preference</td></tr>
-<tr><td>Time of day and "like working with"</td><td>Preference</td></tr>
+<tr><th>Group</th><th>What to do</th></tr>
+<tr><td><strong>Must fix</strong></td><td>Fix before posting (see "Change by hand" below, or Help).</td></tr>
+<tr><td><strong>For your attention</strong></td><td>Someone can't reach their minimum hours. Talk to them.</td></tr>
+<tr><td><strong>Preference not met</strong></td><td>Fine to post.</td></tr>
 </table>
-<p>You can change the numbers in the app's <em>Scheduling rules</em> section. Labels (<strong>new hire</strong>, <strong>veteran</strong>, <strong>manager</strong>) are only used for scheduling and never appear on the posted schedule.</p>
-</section>
-
-<section>
-<h2>3. Setting up a new semester</h2>
-<h3>First, check who has access</h3>
-<p>At the start of every semester, open <strong>github.com/ERJackson1/hiccup-scheduler-data</strong>, then <em>Settings</em>, then <em>Collaborators</em>. Make sure <strong>at least two current managers</strong> are listed, not counting Ethan. If not, add another manager now (section 11). This way the schedule never depends on one person.</p>
-<h3>Start or open the semester</h3>
-<p>Open the app. If you are continuing last semester's roster, press <em>Open semester file</em> and pick the latest file from the data repository (section 9). Otherwise press <em>Start a new semester</em>. Give it a name, such as "Spring 2027".</p>
-<img src="img/semester.png" style="max-width:60%">
-<h3>Baristas</h3>
-<p>Press <em>Add barista</em> for each person, type their name, and pick their label. Leave minimum and maximum hours blank to use the shop-wide defaults shown above the table, or type a number for someone with different limits.</p>
-<img src="img/baristas.png" style="max-width:62%">
-<div class="box">Add <strong>everyone</strong> before sending the availability link. The link carries the roster, so anyone added later needs a new link.</div>
-</section>
-
-<section>
-<h2>3. Setting up (continued): hours and shifts</h2>
-<h3>Scheduling rules</h3>
-<p>Check the numbers match the philosophy in section 2. They are saved in the semester file.</p>
-<img src="img/rules.png" style="max-width:55%">
-<h3>Shop hours</h3>
-<p>Regular hours are filled in for you, as in the table in section 2: the semester template gets the semester hours and finals week gets the usual finals hours. Change them any time: remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours and staffing</em> (or <em>Reset to usual finals hours and staffing</em>) puts back the usual hours, shifts and number of baristas in one click. Who is already scheduled is kept.</p>
-<img src="img/hours.png" style="max-width:62%">
-<h3>Shifts</h3>
-<p>Each day starts with the 7 to 9 AM opening shift and every other open hour is one shift. The opening shift and the 7 PM hour show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. The other hours start with the shop's usual numbers: 3 on most hours, and 2 at 4 PM Monday to Thursday (3 on Friday). Change any hour here. If the shop ever wants shifts that don't start on the hour, open <em>Change the shift times</em> and set each day's times. After changing shop hours, shift times or those rules, press <em>Rebuild shifts</em>.</p>
-<img src="img/shifts.png" style="max-width:62%">
-</section>
-
-<section>
-<h2>4. Collecting availability</h2>
-<p>In the <em>availability</em> section, press <em>Copy link</em> and send it to every barista.</p>
-<img src="img/availability-manager.png" style="max-width:75%">
-<div class="phone" style="float:right;margin-left:14px"><img src="img/barista-phone.png"></div>
-<p>Each barista opens the link on their phone or computer and:</p>
-<ol>
-  <li>Picks their name.</li>
-  <li><strong>Paints</strong> the hours they can work: press and drag down the calendar. Starting on a filled hour erases. A tap switches one hour.</li>
-  <li>Ticks the times of day they prefer, and who they like working with.</li>
-  <li>Presses <em>Get my response link</em> and sends that link back to you.</li>
-</ol>
-<p>When a response link arrives, <strong>open it in the same browser you schedule in</strong>, or paste it into the box under <em>Paste a response link</em>. The app adds it and updates the <em>Responded</em> and <em>Waiting on</em> lists, so you can see who still needs a reminder.</p>
-<p>If a barista sends a second link, the newer one replaces the older one.</p>
-</section>
-
-<section>
-<h2>5. Building and checking the schedule</h2>
-<p>Once everyone has responded, press <em>Build schedule automatically</em>. It takes about a second. Pressing it again gives a different arrangement that still follows the rules, so you can try a few.</p>
-<img src="img/schedule.png" style="max-width:72%">
-<h3>Reading the rule check</h3>
-<p>Below the grid, the app shows hours per barista and a rule check in three groups:</p>
-<table>
-<tr><th>Group</th><th>Meaning</th><th>What to do</th></tr>
-<tr><td>Must fix</td><td>A strict rule is broken: a short-staffed shift, a third person on the opening or after-dinner shift, someone outside their availability, a closer opening, too many hours in a row, a new hire alone.</td><td>Fix before posting. See section 6, or section 12 if it won't go away.</td></tr>
-<tr><td>For your attention</td><td>A barista's availability can't cover their minimum hours. They are given every hour they can work.</td><td>Talk to the barista. No change needed in the app.</td></tr>
-<tr><td>Preference not met</td><td>Hours split in two, a single-hour stretch, or a preference missed.</td><td>Fine to post. Rebuild or adjust if you want.</td></tr>
-</table>
-<img src="img/rulecheck.png" style="max-width:70%">
-</section>
-
-<section>
-<h2>6. Changing shifts by hand</h2>
-<p>You can override anything, in both the semester template and finals week.</p>
+<img class="shot" src="img/schedule.png" style="max-width:80%">
+<h3>Change by hand</h3>
 <ul>
-  <li>Use <em>Add</em> in a cell to put someone on that hour. The count shows filled over needed, such as <code>2/2</code>.</li>
-  <li>Press <strong>×</strong> next to a name to take them off.</li>
-  <li>Short-staffed cells are tinted red.</li>
-</ul>
-<p>Any hour you change is marked <strong>Set by hand</strong>. <em>Build schedule automatically</em> will never change it, so you can lock in key people and let the app fill the rest around them. Press <em>Unlock</em> to hand the hour back to the app.</p>
-<div class="box">The rule check updates as you edit, so you can see right away if a change breaks a rule.</div>
-<h3>Good uses</h3>
-<ul>
-  <li>Put a manager on every opening and closing hour first, then build.</li>
-  <li>Keep two people apart who should not share a shift. "Prefer not to work with" is no longer collected from baristas, so handle this by hand.</li>
-  <li>Last-minute swaps after the schedule is posted. Re-post afterwards.</li>
-</ul>
-
-<h2 style="margin-top:22px">7. Finals week</h2>
-<p>Switch to the <em>Finals week</em> tab. It has its own hours, shifts, availability and schedule, and the semester template stays untouched.</p>
-<ol>
-  <li>Press <em>Copy hours from the semester template</em>, then edit for finals (for example, closing early on Thursday and staying closed Friday).</li>
-  <li>Press <em>Rebuild shifts</em>.</li>
-  <li>Send the <strong>finals</strong> availability link. It is a different link from the semester one.</li>
-  <li>Build, review and adjust as usual. Finals week has no minimum hours.</li>
-</ol>
-</section>
-
-<section>
-<h2>8. Posting the schedule</h2>
-<p>In the schedule section, press:</p>
-<ul>
-  <li><strong>Print or save as PDF</strong> to open a clean page for posting, with one column per day showing who works when. Press the button at the top, then choose your printer or <em>Save as PDF</em>. It fits one landscape page.</li>
-  <li><strong>Download as spreadsheet (CSV)</strong> for Excel or Google Sheets, with one row per person per stretch.</li>
-</ul>
-<p>Labels (new hire, veteran, manager) are never included.</p>
-<img src="img/print.png">
-</section>
-
-<section>
-<h2>9. Saving your work</h2>
-<p>The browser keeps a working copy, but browsers can clear it. The semester file is the permanent record, and the next manager needs it.</p>
-<ol>
-  <li>Press <em>Save semester file</em>. A file such as <code>hiccup-spring-2027.json</code> downloads.</li>
-  <li>Go to <strong>github.com/ERJackson1/hiccup-scheduler-data</strong> (private).</li>
-  <li>Press <em>Add file</em>, then <em>Upload files</em>, drop in the file and press <em>Commit changes</em>. Uploading a file with the same name replaces it, and GitHub keeps every old version.</li>
-</ol>
-<div class="box warn"><strong>Never</strong> upload a semester file to the public <code>hiccup-scheduler</code> code repository. Semester files contain staff names and availability.</div>
-<p>Save after each step that took real work: after all responses are in, after building, and after hand edits.</p>
-<h3>Opening a saved file</h3>
-<p>Download it from the data repository (open the file, then the download button), then use <em>Open semester file</em> in the app. Opening a file replaces what is in the browser, so save first if you have unsaved work.</p>
-
-<h2 style="margin-top:22px">10. Bringing in data from the old scheduler</h2>
-<p>Files exported from the old scheduler can be opened too. Pick the <em>Semester template</em> or <em>Finals week</em> tab first, then use <em>Open semester file</em>. The app brings in baristas, their hours limits, availability, shop hours, staffing and the final schedule, and keeps hand-locked shifts locked.</p>
-<ul>
-  <li>The old app had no labels, so everyone comes in as a veteran. Mark new hires and managers afterwards.</li>
-  <li>Locked shifts on hours when the shop was closed are skipped, and the app tells you how many.</li>
+  <li><em>Add</em> puts someone on a shift. <strong>×</strong> takes them off.</li>
+  <li>A shift you change is <strong>Set by hand</strong>. Building again won't touch it. <em>Unlock</em> hands it back.</li>
+  <li>Tip: put managers on key shifts first, then press <em>Build</em>.</li>
 </ul>
 </section>
 
 <section>
-<h2>11. Handing over to the next manager</h2>
-<p>The app and the semester files live in two GitHub repositories owned by Ethan's account (<strong>ERJackson1</strong>). Managers are added as <strong>collaborators</strong>, which lets them upload and download semester files.</p>
-<div class="box"><strong>The access rule:</strong> at all times, at least <strong>two current managers</strong> must have access to the data repository. Ethan is the owner and permanent backup, and he does <strong>not</strong> count toward the two. If both managers ever leave at once, contact Ethan to add new ones.</div>
-<p>You only need the data repository to schedule. The app itself is public, so anyone can open it.</p>
-
-<h3>Outgoing manager checklist</h3>
+<h3><span class="step">5</span>Post</h3>
+<p>Press <em>Print or save as PDF</em>, then the button at the top of the page. It fits one landscape page. <em>Download as spreadsheet</em> gives the same thing for Excel or Google Sheets.</p>
+<img class="shot" src="img/print.png" style="max-width:85%">
+<h3><span class="step">6</span>Save</h3>
 <ol>
-  <li>Save the latest semester file and upload it to the data repository (section 9).</li>
-  <li>Ask Ethan, or another manager with admin access, to add the new manager: in <strong>hiccup-scheduler-data</strong>, <em>Settings</em>, then <em>Collaborators</em>, then <em>Add people</em>.</li>
-  <li>Give the new manager this guide and the app link.</li>
-  <li>If possible, run one scheduling cycle together.</li>
-  <li><strong>Before removing yourself, check the access rule:</strong> at least two current managers other than you and Ethan must still be listed. If not, add one first.</li>
-  <li>Then remove yourself. Never remove Ethan.</li>
+  <li>Press <em>Save semester file</em>. A file like <code>hiccup-spring-2027.json</code> downloads.</li>
+  <li>Open <strong>github.com/ERJackson1/hiccup-scheduler-data</strong>.</li>
+  <li>Press <em>Add file</em>, then <em>Upload files</em>, drop it in, press <em>Commit changes</em>.</li>
 </ol>
-<h3>Incoming manager checklist</h3>
+<div class="box warn">Only upload semester files to the private <strong>hiccup-scheduler-data</strong>. Never to the public code repository: they hold staff names.</div>
+</section>
+
+<section>
+<h2>4. Finals week</h2>
+<p>Switch to the <em>Finals week</em> tab. It has its own hours, link and schedule. The semester template is not touched.</p>
+<ol class="big">
+  <li>Check the hours. <em>Reset to usual finals hours and staffing</em> fills in the usual finals week.</li>
+  <li>Send the <strong>finals</strong> availability link (it's different from the semester one).</li>
+  <li>Build, check, post and save, as in steps 3 to 6.</li>
+</ol>
+<p>Finals has no minimum hours.</p>
+
+<h2 style="margin-top:26px">5. Handing over to the next manager</h2>
+<div class="box"><strong>The access rule:</strong> at least <strong>two current managers</strong> must always have access to <strong>hiccup-scheduler-data</strong>. Ethan is the owner and permanent backup and does <strong>not</strong> count toward the two. Check this at the start of every semester: <em>Settings</em>, then <em>Collaborators</em>.</div>
+<h3>If you are leaving</h3>
 <ol>
-  <li>Accept the GitHub invitation (it arrives by email, or under your GitHub notifications).</li>
+  <li>Save and upload the latest semester file.</li>
+  <li>Ask Ethan or another manager to add the new manager: <em>Settings</em>, <em>Collaborators</em>, <em>Add people</em>.</li>
+  <li>Give them this guide and the app link. Run one cycle together if you can.</li>
+  <li>Make sure two managers other than you will still have access. Then remove yourself. <strong>Never remove Ethan.</strong></li>
+</ol>
+<h3>If you are new</h3>
+<ol>
+  <li>Accept the GitHub invitation (check your email).</li>
   <li>Open the app, then open the latest semester file from the data repository.</li>
-  <li>Update the roster: remove people who left, add new hires, check labels and hours limits.</li>
-  <li>Follow sections 3 to 9, or the checklist in section 13.</li>
+  <li>Update the roster, then follow the steps in section 3.</li>
 </ol>
-<p class="muted">If the Hiccup later creates its own GitHub organization, the repositories can be transferred there. The same rule then applies to organization owners: at least two managers, plus Ethan as backup.</p>
-<div class="box">If anything here is wrong or missing, update this guide so the next manager has it right.</div>
 </section>
 
 <section>
-<h2>12. Troubleshooting</h2>
-<table>
-<tr><th>Problem</th><th>What to do</th></tr>
-<tr><td>A barista isn't in the name list on the availability page</td><td>Add them to the roster, then send everyone the new availability link. Old links still work for people already listed.</td></tr>
-<tr><td>"This response is from someone who is not on the roster"</td><td>The barista was removed, or the link came from another semester. Add them back, or ask for a new response with the current link.</td></tr>
-<tr><td>"Link problem" or "damaged link"</td><td>The link was cut off when copied. Ask for it to be copied again in full.</td></tr>
-<tr><td>Must fix: an hour has 1 of 2 baristas</td><td>Not enough people are available then. Check who is in <em>Waiting on</em>, ask for more availability, lower the number needed for that hour, or fill it by hand.</td></tr>
-<tr><td>Must fix: a new hire has no manager or veteran</td><td>Add a manager or veteran to that hour by hand, or check the new hire's label.</td></tr>
-<tr><td>My work disappeared</td><td>The browser's copy was cleared, or you are on another browser or computer. Open the latest semester file.</td></tr>
-<tr><td>The app won't open at its address</td><td>Ask Ethan. In the code repository, <em>Actions</em> shows whether the latest publish succeeded, and <em>Settings</em>, then <em>Pages</em>, must have Source set to GitHub Actions.</td></tr>
-<tr><td>I want to change a rule's number</td><td>Use <em>Scheduling rules</em> in the app. It is saved in the semester file.</td></tr>
-</table>
-<h3>For whoever maintains the code</h3>
-<p>The code repository README explains how to run it. Scheduling rules are in <code>src/model/rules.ts</code>, the automatic scheduler in <code>src/model/engine.ts</code> (its preference weights are in <code>WEIGHTS</code>), and every rule has tests. Every change to <code>main</code> runs the tests and republishes the app.</p>
-</section>
-<section>
-<h2>13. Cycle checklist</h2>
-<p>Print this page and tick it off each time you build a schedule. Use it once in early January or August (semester template) and once in late April or November (finals week).</p>
+<h2>6. Checklist</h2>
+<p>Print this page and tick it off each cycle.</p>
 <h3>Before</h3>
 <ul class="check">
-  <li>At least two current managers, not counting Ethan, have access to the data repository.</li>
-  <li>Opened the latest semester file (or started a new semester and named it).</li>
-  <li>Roster is up to date: people who left removed, new hires added.</li>
-  <li>Labels checked: new hire, veteran, manager.</li>
-  <li>Minimum and maximum hours checked.</li>
+  <li>Two current managers (not counting Ethan) have access to the data repository.</li>
+  <li>Opened the latest semester file, or started a new semester.</li>
+  <li>Roster up to date, with labels and hours checked.</li>
   <li>On the right tab: <em>Semester template</em> or <em>Finals week</em>.</li>
-  <li>Shop hours correct (finals: copied from the template, then edited).</li>
-  <li>Pressed <em>Rebuild shifts</em> and set baristas needed per shift.</li>
+  <li>Shop hours and staffing look right.</li>
 </ul>
 <h3>Availability</h3>
 <ul class="check">
-  <li>Copied the availability link and sent it to every barista, with a deadline.</li>
-  <li>Opened or pasted every response link in the same browser.</li>
-  <li><em>Waiting on</em> list is empty, or reminders sent.</li>
+  <li>Sent the availability link with a deadline.</li>
+  <li>Opened every response link. <em>Waiting on</em> is empty.</li>
   <li>Saved the semester file.</li>
 </ul>
-<h3>Build and check</h3>
+<h3>Build and finish</h3>
 <ul class="check">
-  <li>Pressed <em>Build schedule automatically</em>.</li>
-  <li><em>Must fix</em> list is empty.</li>
-  <li>Read <em>For your attention</em> and talked to anyone flagged.</li>
-  <li>Made hand changes, if any.</li>
-</ul>
-<h3>Finish</h3>
-<ul class="check">
-  <li>Printed or saved the schedule as PDF and posted it.</li>
-  <li>Saved the semester file and uploaded it to the private data repository.</li>
+  <li>Built the schedule. <em>Must fix</em> is empty.</li>
+  <li>Talked to anyone under <em>For your attention</em>.</li>
+  <li>Posted the schedule.</li>
+  <li>Saved the semester file and uploaded it to the data repository.</li>
 </ul>
 </section>
 
 <section>
-<h2>14. Glossary</h2>
+<h2>7. Help</h2>
+<table>
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>A barista isn't in the name list</td><td>Add them, then send a new availability link.</td></tr>
+<tr><td>"Not on the roster" when opening a response</td><td>Add them back, or ask for a new response with the current link.</td></tr>
+<tr><td>"Damaged link"</td><td>The link was cut off. Ask them to copy it again in full.</td></tr>
+<tr><td>Must fix: a shift is short</td><td>Not enough people are free. Chase replies, fill it by hand, or lower that shift's number.</td></tr>
+<tr><td>Must fix: a new hire is alone</td><td>Add a manager or veteran to that shift, or check the label.</td></tr>
+<tr><td>My work disappeared</td><td>The browser was cleared or you switched computers. Open the latest semester file.</td></tr>
+<tr><td>The app won't open</td><td>Ask Ethan.</td></tr>
+</table>
+<h3>Less common</h3>
+<ul>
+  <li><strong>Old scheduler files</strong> can be opened with <em>Open semester file</em> (pick the right tab first). Everyone comes in as a veteran, so fix labels afterwards.</li>
+  <li><strong>Changing a rule's number</strong> (for example 3 hours in a row): use <em>Scheduling rules</em> in the app.</li>
+  <li><strong>Shifts that don't start on the hour:</strong> open <em>Change the shift times</em> in the shifts section.</li>
+  <li><strong>For whoever maintains the code:</strong> see the README in the code repository. After any visual change, run <code>npm run guide</code> to refresh this guide's screenshots.</li>
+</ul>
+
+<h2 style="margin-top:22px">Glossary</h2>
 <dl>
-  <dt>Availability link</dt><dd>The link you send to baristas. It shows the shop hours and the roster. There is a separate one for the semester template and for finals week.</dd>
-  <dt>Response link</dt><dd>The personal link a barista sends back with their painted hours and preferences.</dd>
-  <dt>Semester template</dt><dd>One week of shifts that repeats all semester.</dd>
-  <dt>Finals-week schedule</dt><dd>A separate one-off schedule for finals, with its own hours.</dd>
-  <dt>Shift</dt><dd>One hour of the shop being open, with a set number of baristas. The opening shift is the exception.</dd>
-  <dt>Opening shift</dt><dd>7 to 9 AM as one 2-hour shift, always exactly 2 baristas.</dd>
-  <dt>After-dinner shift</dt><dd>The 7 PM hour after the dinner break, always exactly 2 baristas.</dd>
-  <dt>Shift times</dt><dd>Optional start and end times for each day's shifts, if the shop ever moves away from one-hour shifts.</dd>
-  <dt>Block (or stretch)</dt><dd>Hours one barista works back to back on a day.</dd>
-  <dt>Opener, closer</dt><dd>Whoever works the opening shift of a day, or the last hour of a day.</dd>
-  <dt>Label</dt><dd>New hire, veteran or manager. Used for scheduling only, never shown on the posted schedule.</dd>
-  <dt>Veteran</dt><dd>An experienced barista, as decided by the management team.</dd>
-  <dt>Strict rule, preference</dt><dd>A strict rule must be met for a usable schedule. A preference is followed when possible.</dd>
-  <dt>Set by hand (locked)</dt><dd>An hour you changed yourself. The automatic scheduler never changes it until you press <em>Unlock</em>.</dd>
-  <dt>Semester file</dt><dd>The file holding everything: roster, hours, availability and both schedules. The permanent record.</dd>
-  <dt>Data repository</dt><dd>The private place on GitHub (hiccup-scheduler-data) where semester files are kept.</dd>
-  <dt>Code repository</dt><dd>The public place on GitHub (hiccup-scheduler) where the app's code lives. Never put staff data there.</dd>
-  <dt>Collaborator, owner</dt><dd>GitHub access levels. Ethan owns both repositories; managers are collaborators.</dd>
-  <dt>GitHub</dt><dd>The free website that stores the app and the semester files.</dd>
+  <dt>Semester file</dt><dd>The saved file with everything: roster, hours, availability and both schedules.</dd>
+  <dt>Data repository</dt><dd>The private GitHub page (hiccup-scheduler-data) where semester files are kept.</dd>
+  <dt>Availability link / response link</dt><dd>The link you send baristas, and the personal link each sends back.</dd>
+  <dt>Set by hand</dt><dd>A shift you changed yourself. The app won't change it until you press <em>Unlock</em>.</dd>
+  <dt>Label</dt><dd>New hire, veteran or manager. Never shown on the posted schedule.</dd>
 </dl>
 </section>
 </body></html>
