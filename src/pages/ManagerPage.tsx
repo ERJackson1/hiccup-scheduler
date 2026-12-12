@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AssignmentGrid } from '../components/AssignmentGrid'
+import { generateSchedule } from '../model/engine'
 import { HoursEditor } from '../components/HoursEditor'
 import { newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
 import { buildRequest, parseHash, requestHash } from '../model/links'
@@ -328,6 +329,30 @@ export function ManagerPage({ file, onChange }: Props) {
           Add or remove anyone by hand. A shift you change is marked "Set by hand", and automatic scheduling will
           leave it exactly as you set it until you unlock it.
         </p>
+        <div className="row">
+          <button
+            type="button"
+            disabled={Object.keys(schedule.responses).length === 0}
+            onClick={() => {
+              const result = generateSchedule({
+                schedule,
+                baristas: file.baristas,
+                rules: file.rules,
+                defaults: file.defaults,
+              })
+              updateSchedule({ assignments: result.assignments })
+              const strict = result.problems.filter((p) => p.severity === 'strict').length
+              setMessage(
+                strict === 0
+                  ? 'Built the schedule. Every strict rule is met; check the preferences below.'
+                  : `Built the schedule, but ${strict} strict problems remain. See the rule check below.`,
+              )
+            }}
+          >
+            Build schedule automatically
+          </button>
+          <span className="muted">Replaces every shift that is not set by hand. You can run it again for a different result.</span>
+        </div>
         <AssignmentGrid
           file={file}
           kind={kind}
