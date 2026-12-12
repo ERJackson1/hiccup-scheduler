@@ -249,6 +249,16 @@ describe('scheduling rules', () => {
     expect(problems.map((p) => [p.rule, p.severity])).toEqual([['prefer-not-with', 'preference']])
   })
 
+  it('skips minimum hours for finals week', () => {
+    const file = fileWithStaff()
+    file.defaults.minHours = 4
+    const finals = file.schedules.finals
+    for (const b of file.baristas) finals.responses[b.id] = availableAllWeek(b.id, { kind: 'finals' })
+    const problems = checkSchedule({ schedule: finals, baristas: file.baristas, rules: file.rules, defaults: file.defaults })
+    expect(problems.some((p) => p.rule === 'min-hours')).toBe(false)
+    expect(check(file).some((p) => p.rule === 'min-hours')).toBe(true)
+  })
+
   it('enforces max hours and flags minimums that availability cannot cover', () => {
     const file = tinyFile()
     file.baristas[1].maxHours = 1

@@ -118,7 +118,8 @@ export function ManagerPage({ file, onChange }: Props) {
         <h2>Baristas</h2>
         <p className="muted">
           Label each barista as a new hire, veteran or manager. The management team decides who is a veteran. Every
-          shift with a new hire needs a manager or veteran.
+          shift with a new hire needs a manager or veteran. Minimum hours apply to the semester template only; finals
+          week has no minimum.
         </p>
         <p className="muted">
           Default weekly hours: minimum{' '}

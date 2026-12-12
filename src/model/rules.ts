@@ -136,7 +136,8 @@ function checkHoursLimits(ctx: Context): Problem[] {
     if (hours > max) {
       problems.push({ severity: 'strict', rule: 'max-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, over their maximum of ${max}.` })
     }
-    if (hours < min) {
+    // Finals week has no minimum hours requirement.
+    if (ctx.schedule.kind !== 'finals' && hours < min) {
       // Ethan's rule: if availability can't cover the minimum, schedule what they can and flag it.
       const possible = availableHours(ctx.schedule, b.id)
       problems.push(
