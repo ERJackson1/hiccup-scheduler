@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainHours, plainSemesterFile } from './fixtures'
-import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours, SHOP_RULES } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
 import { checkSchedule, stretches } from '../rules'
 import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
@@ -184,8 +184,17 @@ describe('semester file', () => {
     expect(() => parseSemesterFile('not json')).toThrow(/not valid JSON/)
     expect(() => parseSemesterFile('{"format":"other"}')).toThrow(/not a Hiccup semester file/)
     const broken = fileWithStaff() as unknown as Record<string, unknown>
-    delete broken.rules
-    expect(() => parseSemesterFile(JSON.stringify(broken))).toThrow(/scheduling rules are missing/)
+    delete broken.defaults
+    expect(() => parseSemesterFile(JSON.stringify(broken))).toThrow(/default settings are missing/)
+  })
+
+  it('always uses the shop rules, whatever rules a file was saved with', () => {
+    const file = fileWithStaff()
+    file.rules = { ...file.rules, maxConsecutiveHours: 5, closersDontOpen: false }
+    expect(parseSemesterFile(serialize(file)).rules).toEqual(SHOP_RULES)
+    const old = JSON.parse(serialize(file)) as Record<string, unknown>
+    delete old.rules
+    expect(parseSemesterFile(JSON.stringify(old)).rules).toEqual(SHOP_RULES)
   })
 
   it('adds a response, replacing an older one from the same barista', () => {
@@ -363,11 +372,11 @@ describe('scheduling rules', () => {
     expect(check(file)).toEqual([])
   })
 
-  it('flags more than 3 hours in a row', () => {
+  it('flags more than 2 hours in a row', () => {
     const file = tinyFile()
-    assign(file, [9, 10, 11, 12].map((h) => shiftId('mon', h)), ['m'])
+    assign(file, [9, 10, 11].map((h) => shiftId('mon', h)), ['m'])
     expect(rulesBroken(file)).toContain('too-many-in-a-row')
-    assign(file, [shiftId('mon', 12)], [])
+    assign(file, [shiftId('mon', 11)], [])
     expect(rulesBroken(file)).not.toContain('too-many-in-a-row')
   })
 
@@ -381,13 +390,17 @@ describe('scheduling rules', () => {
     expect(rulesBroken(file)).not.toContain('hours-spread-out')
   })
 
-  it('prefers stretches of at least 2 hours, without requiring them', () => {
+  it('is happy with a single hour', () => {
     const file = tinyFile()
     assign(file, [shiftId('mon', 9)], ['v'])
-    const short = check(file).find((p) => p.rule === 'short-stretch')
-    expect(short?.severity).toBe('preference')
-    assign(file, [shiftId('mon', 10)], ['v'])
     expect(rulesBroken(file)).not.toContain('short-stretch')
+  })
+
+  it('can still prefer longer stretches when asked', () => {
+    const file = tinyFile()
+    file.rules.preferredMinConsecutiveHours = 2
+    assign(file, [shiftId('mon', 9)], ['v'])
+    expect(check(file).find((p) => p.rule === 'short-stretch')?.severity).toBe('preference')
   })
 
   it('does not ask for a longer stretch than the shop is open', () => {

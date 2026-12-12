@@ -186,18 +186,26 @@ export function emptySchedule(
   }
 }
 
+/**
+ * The shop's scheduling rules. They are fixed, not settings: every semester file uses these.
+ * Keep each barista's hours on a day together, at most 2 hours in a row (1 is fine),
+ * whoever closes one day doesn't open the next, and the opening shift (7 to 9 AM) and
+ * the 7 PM shift have exactly 2 baristas.
+ */
+export const SHOP_RULES: SchedulingRules = {
+  maxConsecutiveHours: 2,
+  preferredMinConsecutiveHours: 1,
+  keepHoursTogether: true,
+  closersDontOpen: true,
+  openingShiftHours: 2,
+  openingShiftBaristas: 2,
+  reopeningShiftBaristas: 2,
+}
+
 export function newSemesterFile(semesterName: string): SemesterFile {
   const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 3 }
   // Opening is one 2-hour shift (7 to 9 AM) with exactly 2 baristas; 7 PM after dinner also has exactly 2.
-  const rules: SchedulingRules = {
-    maxConsecutiveHours: 3,
-    preferredMinConsecutiveHours: 2,
-    keepHoursTogether: true,
-    closersDontOpen: true,
-    openingShiftHours: 2,
-    openingShiftBaristas: 2,
-    reopeningShiftBaristas: 2,
-  }
+  const rules = { ...SHOP_RULES }
   const layout = layoutFrom(rules)
   return {
     format: 'hiccup-semester',

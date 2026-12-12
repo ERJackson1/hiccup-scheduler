@@ -7,6 +7,7 @@ import {
   finalsHours,
   layoutFrom,
   newSemesterFile,
+  SHOP_RULES,
   regularHours,
   shiftsFromHours,
   usualStaffing,
@@ -53,7 +54,7 @@ export function ManagerPage({ file, onChange }: Props) {
   function resetToUsual() {
     const hours = kind === 'finals' ? finalsHours() : regularHours()
     const defaults = { ...file.defaults, baristasPerShift: 3 }
-    const shifts = shiftsFromHours(hours, usualStaffing(kind, 3), layoutFrom(file.rules))
+    const shifts = shiftsFromHours(hours, usualStaffing(kind, 3), layoutFrom(SHOP_RULES))
     const next: ScheduleSetup = { ...schedule, hours, shifts, shiftTimes: undefined }
     onChange({ ...file, defaults, schedules: { ...file.schedules, [kind]: next } })
   }
@@ -258,10 +259,8 @@ export function ManagerPage({ file, onChange }: Props) {
       <section>
         <h2>{KIND_LABELS[kind]}: shifts</h2>
         <p className="muted">
-          Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
-          dinner (7 PM) also has exactly 2. Every other shift is one hour. Rebuilding fills in the usual numbers: 3 on
-          most hours and 2 at 4 PM Monday to Thursday. Change any
-          shift here. After changing the shop hours, the shift times or these rules, press Rebuild shifts.
+          How many baristas each shift needs. Change any number here. After changing the shop hours or shift times,
+          press Rebuild shifts.
         </p>
         <details>
           <summary>Change the shift times</summary>
@@ -296,7 +295,7 @@ export function ManagerPage({ file, onChange }: Props) {
               shifts: shiftsFromHours(
                 schedule.hours,
                 usualStaffing(kind, file.defaults.baristasPerShift),
-                layoutFrom(file.rules),
+                layoutFrom(SHOP_RULES),
                 schedule.shiftTimes,
               ),
             })
@@ -317,69 +316,6 @@ export function ManagerPage({ file, onChange }: Props) {
         />
       </section>
 
-      <section>
-        <h2>Scheduling rules</h2>
-        <p className="muted">These apply to both schedules. The PDF guide explains why each one exists.</p>
-        <label className="slot">
-          <input
-            type="checkbox"
-            checked={file.rules.keepHoursTogether}
-            onChange={(e) => onChange({ ...file, rules: { ...file.rules, keepHoursTogether: e.target.checked } })}
-          />
-          Keep each barista's hours on a day together instead of spread out
-        </label>
-        <br />
-        <label className="slot">
-          At most{' '}
-          <NumberInput
-            value={file.rules.maxConsecutiveHours}
-            onChange={(n) => onChange({ ...file, rules: { ...file.rules, maxConsecutiveHours: n ?? 1 } })}
-          />{' '}
-          hours in a row
-        </label>
-        <br />
-        <label className="slot">
-          Prefer at least{' '}
-          <NumberInput
-            value={file.rules.preferredMinConsecutiveHours}
-            onChange={(n) => onChange({ ...file, rules: { ...file.rules, preferredMinConsecutiveHours: n ?? 1 } })}
-          />{' '}
-          hours in a row (a preference, not a requirement)
-        </label>
-        <br />
-        <label className="slot">
-          <input
-            type="checkbox"
-            checked={file.rules.closersDontOpen}
-            onChange={(e) => onChange({ ...file, rules: { ...file.rules, closersDontOpen: e.target.checked } })}
-          />
-          Whoever closes one day does not open the next
-        </label>
-        <br />
-        <label className="slot">
-          Opening shift (when using one-hour shifts): the first{' '}
-          <NumberInput
-            value={file.rules.openingShiftHours ?? 2}
-            onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftHours: n ?? 0 } })}
-          />{' '}
-          hours of each day are one shift with exactly{' '}
-          <NumberInput
-            value={file.rules.openingShiftBaristas ?? 2}
-            onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftBaristas: n ?? 2 } })}
-          />{' '}
-          baristas (0 hours turns this off). With shift times, the first shift of the day is the opening shift.
-        </label>
-        <br />
-        <label className="slot">
-          After dinner (7 PM), the first shift has exactly{' '}
-          <NumberInput
-            value={file.rules.reopeningShiftBaristas ?? 2}
-            onChange={(n) => onChange({ ...file, rules: { ...file.rules, reopeningShiftBaristas: n ?? 0 } })}
-          />{' '}
-          baristas (0 turns this off)
-        </label>
-        <p className="muted">Rebuild the shifts after changing the opening or reopening shift.</p>
-      </section>
 
       <section>
         <h2>{KIND_LABELS[kind]}: availability</h2>
@@ -416,7 +352,7 @@ export function ManagerPage({ file, onChange }: Props) {
               const result = generateSchedule({
                 schedule,
                 baristas: file.baristas,
-                rules: file.rules,
+                rules: SHOP_RULES,
                 defaults: file.defaults,
               })
               updateSchedule({ assignments: result.assignments })

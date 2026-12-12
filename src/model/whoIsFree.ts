@@ -1,3 +1,4 @@
+import { SHOP_RULES } from './defaults'
 import { checkSchedule, weeklyHours, type Problem } from './rules'
 import { covers } from './time'
 import type { Barista, ScheduleKind, SemesterFile, ShiftBlock } from './types'
@@ -57,7 +58,7 @@ export function whoIsFree(file: SemesterFile, kind: ScheduleKind, shiftId: strin
   const shift = schedule.shifts.find((s) => s.id === shiftId)
   if (!shift) return null
   const people = schedule.assignments[shift.id] ?? []
-  const ctx = { baristas: file.baristas, rules: file.rules, defaults: file.defaults }
+  const ctx = { baristas: file.baristas, rules: SHOP_RULES, defaults: file.defaults }
   const before = checkSchedule({ ...ctx, schedule })
 
   const onShift = file.baristas.filter((b) => people.includes(b.id))
@@ -86,7 +87,7 @@ export function whoIsFree(file: SemesterFile, kind: ScheduleKind, shiftId: strin
     const old = new Set(before.filter((p) => p.baristaId === b.id).map(key))
     const added = after.filter((p) => !old.has(key(p)))
     const wording = (severity: Problem['severity']) => [
-      ...new Set(added.filter((p) => p.severity === severity).flatMap((p) => warningFor(p, file.rules.maxConsecutiveHours) ?? [])),
+      ...new Set(added.filter((p) => p.severity === severity).flatMap((p) => warningFor(p, SHOP_RULES.maxConsecutiveHours) ?? [])),
     ]
     const warnings = wording('strict')
     const cautions = wording('preference')

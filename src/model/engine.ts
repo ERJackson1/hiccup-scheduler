@@ -183,7 +183,9 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
         })
         // Give them a stretch: this hour plus following hours that are short and that they can work.
         // Stretch length is counted in hours, since the opening shift is longer than one hour.
-        const want = input.rules.maxConsecutiveHours - runLengthEndingAt(a, dayShifts, i - 1, best.id)
+        const prior = dayShifts[i - 1]
+        const joinsRun = prior !== undefined && prior.end === shift.start
+        const want = input.rules.maxConsecutiveHours - (joinsRun ? runLengthEndingAt(a, dayShifts, i - 1, best.id) : 0)
         let length = 0
         for (let j = i; j < dayShifts.length; j++) {
           const s = dayShifts[j]

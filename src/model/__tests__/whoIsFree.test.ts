@@ -27,8 +27,8 @@ describe('whoIsFree', () => {
       c: answer('c', free('tue', 9, 13)),
       e: answer('e', free('mon', 9, 10)),
     }
-    // Avery already works 10 AM to 1 PM on Monday; Eli is already on 9 AM.
-    for (const h of [10, 11, 12]) s.assignments[`mon-${h * 60}-${h * 60 + 60}`] = ['a']
+    // Avery already works 10 AM to 12 PM on Monday; Eli is already on 9 AM.
+    for (const h of [10, 11]) s.assignments[`mon-${h * 60}-${h * 60 + 60}`] = ['a']
     s.assignments['mon-540-600'] = ['e']
     return file
   }
@@ -46,8 +46,8 @@ describe('whoIsFree', () => {
     expect(bo.warnings).toEqual([])
     expect(bo.cautions).toEqual([])
     expect(bo.notes).toEqual(['Needs 4 more hours', 'Prefers mornings'])
-    expect(avery.hours).toBe(3)
-    expect(avery.warnings).toEqual(['Would work more than 3 hours in a row'])
+    expect(avery.hours).toBe(2)
+    expect(avery.warnings).toEqual(['Would work more than 2 hours in a row'])
     expect(avery.notes).toContain('Already works right before or after')
   })
 
