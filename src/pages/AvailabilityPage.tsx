@@ -1,41 +1,16 @@
 import { useState } from 'react'
+import { PaintGrid } from '../components/PaintGrid'
+import { openSlots, slotsToHours } from '../model/availability'
 import { responseHash, type AvailabilityRequest } from '../model/links'
-import { formatTime12 } from '../model/time'
+import { TIMES_OF_DAY, type AvailabilityResponse, type TimeOfDay } from '../model/types'
 import { CopyButton } from './ManagerPage'
-import { DAYS, DAY_LABELS, TIMES_OF_DAY, type AvailabilityResponse, type Day, type TimeOfDay } from '../model/types'
-
-/** Hour-long slots inside the shop's open hours, for each day. */
-function slotsFor(request: AvailabilityRequest): Record<Day, number[]> {
-  const slots = {} as Record<Day, number[]>
-  for (const day of DAYS) {
-    slots[day] = []
-    for (const range of request.hours[day] ?? []) {
-      for (let start = range.start; start < range.end; start += 60) slots[day].push(start)
-    }
-  }
-  return slots
-}
-
-/** Turns ticked slot starts back into time ranges, merging neighbours. */
-function slotsToRanges(starts: number[], openEnds: { start: number; end: number }[]) {
-  const ranges: { start: number; end: number }[] = []
-  for (const start of [...starts].sort((a, b) => a - b)) {
-    const open = openEnds.find((r) => r.start <= start && r.end > start)
-    const end = Math.min(start + 60, open ? open.end : start + 60)
-    const last = ranges[ranges.length - 1]
-    if (last && last.end === start) last.end = end
-    else ranges.push({ start, end })
-  }
-  return ranges
-}
 
 export function AvailabilityPage({ request }: { request: AvailabilityRequest }) {
-  const slots = slotsFor(request)
+  const slots = openSlots(request.hours)
   const [baristaId, setBaristaId] = useState('')
-  const [ticked, setTicked] = useState<Set<string>>(new Set())
+  const [painted, setPainted] = useState<Set<string>>(new Set())
   const [preferredTimes, setPreferredTimes] = useState<TimeOfDay[]>([])
   const [workWith, setWorkWith] = useState<string[]>([])
-  const [preferNotWith, setPreferNotWith] = useState<string[]>([])
   const [link, setLink] = useState<string | null>(null)
 
   const others = request.roster.filter((p) => p.id !== baristaId)
@@ -46,18 +21,13 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
   }
 
   function submit() {
-    const available = {} as AvailabilityResponse['available']
-    for (const day of DAYS) {
-      const starts = slots[day].filter((s) => ticked.has(`${day}-${s}`))
-      available[day] = slotsToRanges(starts, request.hours[day] ?? [])
-    }
     const response: AvailabilityResponse = {
       baristaId,
       kind: request.kind,
-      available,
+      available: slotsToHours(painted, request.hours),
       preferredTimes,
       workWith,
-      preferNotWith: preferNotWith.filter((id) => !workWith.includes(id)),
+      preferNotWith: [],
       submittedAt: new Date().toISOString(),
     }
     setLink(`${location.origin}${location.pathname}${responseHash(response)}`)
@@ -83,8 +53,7 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
     <main>
       <h1>Hiccup availability</h1>
       <p>
-        {request.semesterName}, {scheduleLabel}. Tick every hour you can work. Nothing is sent until you copy the link
-        at the end.
+        {request.semesterName}, {scheduleLabel}. Nothing is sent until you copy the link at the end.
       </p>
 
       <section>
@@ -102,29 +71,19 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
 
       <section>
         <h2>When can you work?</h2>
-        {DAYS.filter((day) => slots[day].length > 0).map((day) => (
-          <fieldset key={day}>
-            <legend>{DAY_LABELS[day]}</legend>
-            {slots[day].map((start) => {
-              const key = `${day}-${start}`
-              return (
-                <label key={key} className="slot">
-                  <input
-                    type="checkbox"
-                    checked={ticked.has(key)}
-                    onChange={() => {
-                      const next = new Set(ticked)
-                      if (next.has(key)) next.delete(key)
-                      else next.add(key)
-                      setTicked(next)
-                    }}
-                  />
-                  {formatTime12(start)}
-                </label>
-              )
-            })}
-          </fieldset>
-        ))}
+        <p className="muted">
+          Press and drag across the hours you can work. Start on a filled hour and drag to erase. Tap one hour to
+          switch just that one.
+        </p>
+        <PaintGrid slots={slots} painted={painted} onChange={setPainted} />
+        <p className="muted">
+          {painted.size} hour{painted.size === 1 ? '' : 's'} selected.{' '}
+          {painted.size > 0 && (
+            <button type="button" className="link" onClick={() => setPainted(new Set())}>
+              Clear all
+            </button>
+          )}
+        </p>
       </section>
 
       <section>
@@ -143,41 +102,21 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
 
       <section>
         <h2>Who do you like working with?</h2>
-        <PeoplePicker people={others} chosen={workWith} onToggle={(id) => setWorkWith(toggle(workWith, id))} />
-        <h2>Who would you prefer not to work with?</h2>
-        <p className="muted">Only your manager sees this. It is a preference, not a guarantee.</p>
-        <PeoplePicker
-          people={others.filter((p) => !workWith.includes(p.id))}
-          chosen={preferNotWith}
-          onToggle={(id) => setPreferNotWith(toggle(preferNotWith, id))}
-        />
+        {others.length === 0 ? (
+          <p className="muted">Nobody else is on the roster yet.</p>
+        ) : (
+          others.map((p) => (
+            <label key={p.id} className="slot">
+              <input type="checkbox" checked={workWith.includes(p.id)} onChange={() => setWorkWith(toggle(workWith, p.id))} />
+              {p.name}
+            </label>
+          ))
+        )}
       </section>
 
-      <button type="button" disabled={!baristaId || ticked.size === 0} onClick={submit}>
+      <button type="button" disabled={!baristaId || painted.size === 0} onClick={submit}>
         Get my response link
       </button>
     </main>
-  )
-}
-
-function PeoplePicker({
-  people,
-  chosen,
-  onToggle,
-}: {
-  people: { id: string; name: string }[]
-  chosen: string[]
-  onToggle: (id: string) => void
-}) {
-  if (people.length === 0) return <p className="muted">Nobody else is on the roster yet.</p>
-  return (
-    <div>
-      {people.map((p) => (
-        <label key={p.id} className="slot">
-          <input type="checkbox" checked={chosen.includes(p.id)} onChange={() => onToggle(p.id)} />
-          {p.name}
-        </label>
-      ))}
-    </div>
   )
 }
