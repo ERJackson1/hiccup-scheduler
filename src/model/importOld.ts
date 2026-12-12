@@ -1,4 +1,4 @@
-import { makeShift } from './defaults'
+import { hasExactStaff, layoutFrom, shiftsFromHours } from './defaults'
 import { normalizeRanges } from './time'
 import {
   DAYS,
@@ -152,18 +152,14 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
 
   const hours = hoursFrom(data.dayConfigs)
   const defaultNeeded = data.defStaff ?? file.defaults.baristasPerShift
-  const shifts = DAYS.flatMap((day) =>
-    hours[day].flatMap((range) => {
-      const list = []
-      for (let start = range.start; start < range.end; start += 60) {
-        const needed = data.shiftCfg?.[`${dayName(day)}-${start / 60}`] ?? defaultNeeded
-        list.push(makeShift(day, start, Math.min(start + 60, range.end), needed))
-      }
-      return list
-    }),
+  // The opening and 7 PM shifts keep V2's fixed sizes; other hours keep the old staffing.
+  const shifts = shiftsFromHours(hours, defaultNeeded, layoutFrom(file.rules)).map((s) =>
+    hasExactStaff(s) ? s : { ...s, needed: data.shiftCfg?.[`${dayName(s.day)}-${s.start / 60}`] ?? defaultNeeded },
   )
   const shiftIds = new Set(shifts.map((s) => s.id))
-  const slotId = (day: Day, hour: number) => `${day}-${hour * 60}-${hour * 60 + 60}`
+  /** The shift covering this whole hour (the opening shift covers two). */
+  const slotId = (day: Day, hour: number) =>
+    shifts.find((s) => s.day === day && s.start <= hour * 60 && s.end > hour * 60)?.id ?? `${day}-${hour * 60}-closed`
 
   // Availability becomes one response per barista.
   const responses: Record<string, AvailabilityResponse> = {}
@@ -223,7 +219,7 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
       const person = idMap.get(p)
       if (person) assign(id, person)
     }
-    lockedShifts.push(id)
+    if (!lockedShifts.includes(id)) lockedShifts.push(id)
   }
   if (lockedShifts.length > 0) notes.push(`Kept ${lockedShifts.length} hand-set shifts, locked as they were.`)
   if (staleLocks > 0) {

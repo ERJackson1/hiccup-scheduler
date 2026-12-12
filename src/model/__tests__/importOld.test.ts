@@ -38,7 +38,7 @@ function sample(): OldSchedulerData {
       { employeeId: 2, day: 'Monday', startHour: 7, endHour: 12 },
       { employeeId: 3, day: 'Tuesday', startHour: 19, endHour: 21 },
     ],
-    shiftCfg: { 'Monday-7': 3 },
+    shiftCfg: { 'Monday-7': 3, 'Monday-9': 3 },
     defStaff: 2,
     minConsec: 2,
     dayConfigs: {
@@ -69,8 +69,11 @@ describe('importing from the old scheduler', () => {
       { start: 1140, end: 1260 },
     ])
     expect(finals.hours.fri).toEqual([])
-    expect(finals.shifts.find((s) => s.id === 'mon-420-480')?.needed).toBe(3)
-    expect(finals.shifts.find((s) => s.id === 'mon-480-540')?.needed).toBe(2)
+    // 7 to 9 AM is one opening shift of exactly 2, whatever the old file said; other hours keep the old staffing.
+    expect(finals.shifts.find((s) => s.id === 'mon-420-540')).toMatchObject({ needed: 2, opening: true })
+    expect(finals.shifts.find((s) => s.id === 'mon-540-600')?.needed).toBe(3)
+    expect(finals.shifts.find((s) => s.id === 'mon-600-660')?.needed).toBe(2)
+    expect(finals.shifts.find((s) => s.id === 'mon-1140-1200')).toMatchObject({ needed: 2, reopening: true })
     expect(finals.responses['old-1'].available.mon).toEqual([{ start: 420, end: 600 }])
     expect(finals.responses['old-1'].preferredTimes).toEqual(['morning'])
     expect(finals.responses['old-1'].preferNotWith).toEqual(['old-2'])
@@ -83,9 +86,9 @@ describe('importing from the old scheduler', () => {
   it('keeps the final schedule and its hand-set shifts, and skips locks on closed hours', () => {
     const { file, notes } = importOldScheduler(newSemesterFile('Spring'), sample(), 'finals')
     const finals = file.schedules.finals
-    expect(finals.assignments['mon-420-480']).toEqual(['old-1', 'old-2'])
-    expect(finals.assignments['mon-480-540']).toEqual(['old-1'])
-    expect(finals.lockedShifts).toEqual(['mon-480-540'])
+    // The old 7 AM and 8 AM hours land on the one opening shift.
+    expect(finals.assignments['mon-420-540']).toEqual(['old-1', 'old-2'])
+    expect(finals.lockedShifts).toEqual(['mon-420-540'])
     expect(notes.join(' ')).toMatch(/Skipped 1 hand-set shifts/)
   })
 
@@ -95,7 +98,7 @@ describe('importing from the old scheduler', () => {
     const { file } = importOldScheduler(start, sample(), 'semester')
     expect(file.baristas).toHaveLength(3)
     expect(file.baristas[0]).toEqual({ id: 'keep', name: 'alex example', role: 'manager' })
-    expect(file.schedules.semester.assignments['mon-420-480']).toContain('keep')
+    expect(file.schedules.semester.assignments['mon-420-540']).toContain('keep')
   })
 
   it('produces a schedule the rule checker can read', () => {

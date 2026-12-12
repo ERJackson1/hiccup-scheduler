@@ -154,7 +154,8 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
           const prior = dayShifts[i - 1]
           const continuing = prior && prior.end === shift.start && a[prior.id]?.includes(b.id)
           if (!continuing && !allowSecondStretch && worksDay(a, dayShifts, b.id)) return false
-          if (continuing && runLengthEndingAt(a, dayShifts, i - 1, b.id) >= input.rules.maxConsecutiveHours) return false
+          if (durationHours(shift) + (continuing ? runLengthEndingAt(a, dayShifts, i - 1, b.id) : 0) > input.rules.maxConsecutiveHours)
+            return false
           if (breaksCloserRule(input, h, a, b.id, shift)) return false
           // Keep room for a manager or veteran when a new hire is on.
           if (needsSenior && slotsLeft === 1 && b.role === 'newHire') return false
@@ -181,10 +182,12 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
           return value + rand() * 2
         })
         // Give them a stretch: this hour plus following hours that are short and that they can work.
-        const want = Math.min(input.rules.maxConsecutiveHours - runLengthEndingAt(a, dayShifts, i - 1, best.id))
+        // Stretch length is counted in hours, since the opening shift is longer than one hour.
+        const want = input.rules.maxConsecutiveHours - runLengthEndingAt(a, dayShifts, i - 1, best.id)
         let length = 0
-        for (let j = i; j < dayShifts.length && length < want; j++) {
+        for (let j = i; j < dayShifts.length; j++) {
           const s = dayShifts[j]
+          if (length + durationHours(s) > want) break
           if (j > i && dayShifts[j - 1].end !== s.start) break
           if (h.locked.has(s.id) && !a[s.id]?.includes(best.id)) break
           if (!h.canWork(best.id, s)) break
@@ -195,7 +198,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
             ;(a[s.id] ??= []).push(best.id)
             hours.set(best.id, (hours.get(best.id) ?? 0) + durationHours(s))
           }
-          length++
+          length += durationHours(s)
         }
       }
     }

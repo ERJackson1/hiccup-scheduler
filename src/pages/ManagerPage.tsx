@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AssignmentGrid } from '../components/AssignmentGrid'
 import { generateSchedule } from '../model/engine'
 import { HoursEditor } from '../components/HoursEditor'
-import { newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import { layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
 import { buildRequest, parseHash, requestHash } from '../model/links'
 import { looksLikeOldScheduler, importOldScheduler } from '../model/importOld'
 import { addResponse, fileName, overrideShift, parseSemesterFile, serialize } from '../model/semesterFile'
@@ -241,12 +241,13 @@ export function ManagerPage({ file, onChange }: Props) {
       <section>
         <h2>{KIND_LABELS[kind]}: shifts</h2>
         <p className="muted">
-          Each shift is one hour. Set how many baristas each hour needs (usually 2 or 3). After changing the shop
-          hours, rebuild the shifts.
+          Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
+          the shop reopens (7 PM) also has exactly 2. Every other shift is one hour: set how many baristas each needs
+          (usually 2 or 3). After changing the shop hours or these shift rules, rebuild the shifts.
         </p>
         <button
           type="button"
-          onClick={() => updateSchedule({ shifts: shiftsFromHours(schedule.hours, file.defaults.baristasPerShift) })}
+          onClick={() => updateSchedule({ shifts: shiftsFromHours(schedule.hours, file.defaults.baristasPerShift, layoutFrom(file.rules)) })}
         >
           Rebuild shifts from hours
         </button>{' '}
@@ -301,6 +302,30 @@ export function ManagerPage({ file, onChange }: Props) {
           />
           Whoever closes one day does not open the next
         </label>
+        <br />
+        <label className="slot">
+          Opening shift: the first{' '}
+          <NumberInput
+            value={file.rules.openingShiftHours ?? 2}
+            onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftHours: n ?? 0 } })}
+          />{' '}
+          hours of each day are one shift with exactly{' '}
+          <NumberInput
+            value={file.rules.openingShiftBaristas ?? 2}
+            onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftBaristas: n ?? 2 } })}
+          />{' '}
+          baristas (0 hours turns this off)
+        </label>
+        <br />
+        <label className="slot">
+          After the shop reopens (7 PM), the first hour has exactly{' '}
+          <NumberInput
+            value={file.rules.reopeningShiftBaristas ?? 2}
+            onChange={(n) => onChange({ ...file, rules: { ...file.rules, reopeningShiftBaristas: n ?? 0 } })}
+          />{' '}
+          baristas (0 turns this off)
+        </label>
+        <p className="muted">Rebuild the shifts after changing the opening or reopening shift.</p>
       </section>
 
       <section>
@@ -471,9 +496,19 @@ function ShiftGrid({ shifts, onChange }: { shifts: ShiftBlock[]; onChange: (shif
             <td>{formatTime12(start)}</td>
             {days.map((day) => {
               const shift = shifts.find((s) => s.day === day && s.start === start)
+              const within = shifts.find((s) => s.day === day && s.start < start && s.end > start)
+              if (within) return <td key={day} className="muted">Opening shift</td>
               return (
                 <td key={day}>
-                  {shift ? (
+                  {shift?.opening ? (
+                    <span title="The opening shift always has this many baristas. Change it under Scheduling rules.">
+                      {shift.needed} (opening, {formatTime12(shift.start)} to {formatTime12(shift.end)})
+                    </span>
+                  ) : shift?.reopening ? (
+                    <span title="The first hour after reopening always has this many baristas. Change it under Scheduling rules.">
+                      {shift.needed} (reopening)
+                    </span>
+                  ) : shift ? (
                     <NumberInput
                       value={shift.needed}
                       onChange={(needed) =>

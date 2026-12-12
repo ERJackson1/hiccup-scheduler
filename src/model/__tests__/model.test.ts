@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
 import { checkSchedule, stretches } from '../rules'
 import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
@@ -165,6 +165,60 @@ describe('semester file', () => {
 
   it('refuses a response from someone not on the roster', () => {
     expect(() => addResponse(fileWithStaff(), availableAllWeek('stranger'))).toThrow(/not on the roster/)
+  })
+})
+
+describe('opening and reopening shifts', () => {
+  const layout = layoutFrom(newSemesterFile('x').rules)
+
+  it('makes 7 to 9 AM one opening shift of exactly 2, and 7 PM a shift of exactly 2', () => {
+    const shifts = shiftsFromHours(regularHours(), 3, layout)
+    const mon = shifts.filter((s) => s.day === 'mon')
+    expect(mon.map((s) => [s.start / 60, s.end / 60, s.needed])).toEqual([
+      [7, 9, 2],
+      ...[9, 10, 11, 12, 13, 14, 15, 16].map((h) => [h, h + 1, 3]),
+      [19, 20, 2],
+      [20, 21, 3],
+    ])
+    expect(mon[0].opening).toBe(true)
+    expect(mon[9].reopening).toBe(true)
+    // Friday has no evening, so no reopening shift.
+    const fri = shifts.filter((s) => s.day === 'fri')
+    expect(fri[0]).toMatchObject({ id: 'fri-420-540', opening: true, needed: 2 })
+    expect(fri.some((s) => s.reopening)).toBe(false)
+  })
+
+  it('starts new semesters with both shifts', () => {
+    const shifts = newSemesterFile('x').schedules.semester.shifts
+    expect(shifts.filter((s) => s.opening)).toHaveLength(5)
+    expect(shifts.filter((s) => s.reopening)).toHaveLength(4)
+  })
+
+  it('gives a day that only opens in the evening a fixed first hour, not a morning opening', () => {
+    const hours = { ...regularHours(), tue: [{ start: t('19:00'), end: t('21:00') }] }
+    const tue = shiftsFromHours(hours, 3, layout).filter((s) => s.day === 'tue')
+    expect(tue.map((s) => [s.start / 60, s.end / 60, s.needed, Boolean(s.reopening)])).toEqual([
+      [19, 20, 2, true],
+      [20, 21, 3, false],
+    ])
+  })
+
+  it('can be turned off', () => {
+    const shifts = shiftsFromHours(regularHours(), 2, { openingHours: 0, openingBaristas: 2, reopeningBaristas: 0 })
+    expect(shifts.some((s) => s.opening || s.reopening)).toBe(false)
+    expect(shifts).toHaveLength(58)
+  })
+
+  it('flags a third barista on the opening or 7 PM shift', () => {
+    const file = fileWithStaff()
+    file.defaults.minHours = 0
+    const problems = () => check(file).filter((p) => p.rule === 'overstaffed').map((p) => p.shiftId)
+    file.schedules.semester.assignments['mon-420-540'] = ['m', 'v']
+    file.schedules.semester.assignments['mon-1140-1200'] = ['m', 'v']
+    expect(problems()).toEqual([])
+    file.schedules.semester.assignments['mon-420-540'] = ['m', 'v', 'n']
+    file.schedules.semester.assignments['mon-1140-1200'] = ['m', 'v', 'n']
+    expect(problems()).toEqual(['mon-420-540', 'mon-1140-1200'])
   })
 })
 

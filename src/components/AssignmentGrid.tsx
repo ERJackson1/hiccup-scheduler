@@ -45,12 +45,20 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
               <td>{formatTime12(start)}</td>
               {days.map((day) => {
                 const shift = schedule.shifts.find((s) => s.day === day && s.start === start)
+                const within = schedule.shifts.find((s) => s.day === day && s.start < start && s.end > start)
+                if (within) return <td key={day} className="muted">Opening shift continues</td>
                 if (!shift) return <td key={day} className="muted">Closed</td>
                 const people = schedule.assignments[shift.id] ?? []
                 const locked = schedule.lockedShifts.includes(shift.id)
                 const short = people.length < shift.needed
                 return (
                   <td key={day} className={short ? 'short' : undefined}>
+                    {shift.opening && (
+                      <div className="muted">
+                        Opening, {formatTime12(shift.start)} to {formatTime12(shift.end)}
+                      </div>
+                    )}
+                    {shift.reopening && <div className="muted">Reopening, exactly {shift.needed}</div>}
                     {people.map((id) => (
                       <div key={id}>
                         {name(id)}{' '}

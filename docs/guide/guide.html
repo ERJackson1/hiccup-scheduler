@@ -96,6 +96,8 @@ dl dd { margin: 0 0 4px 16px; }
 
 <h3>Shifts are one hour long, with 2 or 3 baristas</h3>
 <p>Classes start and end at different times every day. One-hour shifts let each barista give exactly the hours they have free between classes, instead of the shop losing someone because a long shift overlaps a lecture. Two or three people per hour is enough to run the bar and handle a rush.</p>
+<h3>Two fixed shifts: the 7 AM opening and the 7 PM reopening</h3>
+<p><strong>7 to 9 AM is one opening shift</strong>, not two hours. The same two people set up the bar and stay through the first rush, so setup is never handed over half done. <strong>The opening shift always has exactly 2 baristas.</strong> The <strong>7 PM hour</strong>, when the shop reopens after dinner, also always has <strong>exactly 2 baristas</strong>. Every other hour can have 2 or 3. The opening counts as 2 hours toward the 3-hours-in-a-row limit, so an opener works at most one more hour straight after it.</p>
 
 <h3>Keep each person's hours together, in blocks of 2 to 3 hours</h3>
 <p>Because shifts are short, it is easy to end up with a schedule where someone works 8 AM, leaves, comes back at 11 AM, leaves again and returns at 3 PM. That wastes their day and means more handovers behind the bar. Aim for each person to work <strong>one block of 2 to 3 hours</strong> on a day. If someone needs more hours, give them a second block after a real break (for example, a morning block and an evening block), not scattered single hours.</p>
@@ -120,7 +122,7 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Three hours keeps energy and service quality up, and it is about as long as most students have between classes. The app will not schedule a fourth hour in a row.</p>
 
 <h3>Closers do not open the next day</h3>
-<p>The evening shift ends at 9 PM, and cleanup runs past that. Opening starts at 7 AM with setup work (equipment, stock, the bar) that a tired person is more likely to get wrong. So whoever works the last hour of a day is never put on the first hour of the next day. The weekly template repeats, so this also applies from the last open day of the week to the first.</p>
+<p>The evening shift ends at 9 PM, and cleanup runs past that. Opening starts at 7 AM with setup work (equipment, stock, the bar) that a tired person is more likely to get wrong. So whoever works the last hour of a day is never put on the opening shift of the next day. The weekly template repeats, so this also applies from the last open day of the week to the first.</p>
 
 <h3>New hires always work with a manager or veteran</h3>
 <p>New hires are still learning drinks, the register and opening and closing routines. Every hour that has a new hire on it must also have a manager or a veteran who can answer questions and catch mistakes. The management team decides who counts as a veteran.</p>
@@ -134,6 +136,7 @@ dl dd { margin: 0 0 4px 16px; }
 <table>
 <tr><th>Rule</th><th>How strict</th></tr>
 <tr><td>Every hour has the number of baristas it needs</td><td>Strict</td></tr>
+<tr><td>Exactly 2 on the 7 to 9 AM opening and the 7 PM hour, never 3</td><td>Strict</td></tr>
 <tr><td>Nobody works outside their availability</td><td>Strict</td></tr>
 <tr><td>At most 3 hours in a row</td><td>Strict</td></tr>
 <tr><td>Closers do not open the next day</td><td>Strict</td></tr>
@@ -168,7 +171,7 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Regular hours are filled in for you: Monday to Thursday 7 AM to 5 PM and 7 PM to 9 PM, Friday 7 AM to 5 PM, closed weekends. Change any time, remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours</em> puts the defaults back.</p>
 <img src="img/hours.png" style="max-width:62%">
 <h3>Shifts</h3>
-<p>Each open hour is one shift. Set how many baristas each hour needs. After changing shop hours, press <em>Rebuild shifts from hours</em>.</p>
+<p>Each day starts with the 7 to 9 AM opening shift and every other open hour is one shift. The opening shift and the 7 PM hour show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. Set how many baristas every other hour needs. After changing shop hours or those rules, press <em>Rebuild shifts from hours</em>.</p>
 <img src="img/shifts.png" style="max-width:62%">
 </section>
 
@@ -196,7 +199,7 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Below the grid, the app shows hours per barista and a rule check in three groups:</p>
 <table>
 <tr><th>Group</th><th>Meaning</th><th>What to do</th></tr>
-<tr><td>Must fix</td><td>A strict rule is broken: a short-staffed hour, someone outside their availability, a closer opening, too many hours in a row, a new hire alone.</td><td>Fix before posting. See section 6, or section 12 if it won't go away.</td></tr>
+<tr><td>Must fix</td><td>A strict rule is broken: a short-staffed hour, a third person on the opening or 7 PM shift, someone outside their availability, a closer opening, too many hours in a row, a new hire alone.</td><td>Fix before posting. See section 6, or section 12 if it won't go away.</td></tr>
 <tr><td>For your attention</td><td>A barista's availability can't cover their minimum hours. They are given every hour they can work.</td><td>Talk to the barista. No change needed in the app.</td></tr>
 <tr><td>Preference not met</td><td>Hours split in two, a single-hour stretch, or a preference missed.</td><td>Fine to post. Rebuild or adjust if you want.</td></tr>
 </table>
@@ -346,9 +349,11 @@ dl dd { margin: 0 0 4px 16px; }
   <dt>Response link</dt><dd>The personal link a barista sends back with their painted hours and preferences.</dd>
   <dt>Semester template</dt><dd>One week of shifts that repeats all semester.</dd>
   <dt>Finals-week schedule</dt><dd>A separate one-off schedule for finals, with its own hours.</dd>
-  <dt>Shift</dt><dd>One hour of the shop being open, with a set number of baristas.</dd>
+  <dt>Shift</dt><dd>One hour of the shop being open, with a set number of baristas. The opening shift is the exception.</dd>
+  <dt>Opening shift</dt><dd>7 to 9 AM as one 2-hour shift, always exactly 2 baristas.</dd>
+  <dt>Reopening shift</dt><dd>The 7 PM hour after the dinner break, always exactly 2 baristas.</dd>
   <dt>Block (or stretch)</dt><dd>Hours one barista works back to back on a day.</dd>
-  <dt>Opener, closer</dt><dd>Whoever works the first hour of a day, or the last hour of a day.</dd>
+  <dt>Opener, closer</dt><dd>Whoever works the opening shift of a day, or the last hour of a day.</dd>
   <dt>Label</dt><dd>New hire, veteran or manager. Used for scheduling only, never shown on the posted schedule.</dd>
   <dt>Veteran</dt><dd>An experienced barista, as decided by the management team.</dd>
   <dt>Strict rule, preference</dt><dd>A strict rule must be met for a usable schedule. A preference is followed when possible.</dd>

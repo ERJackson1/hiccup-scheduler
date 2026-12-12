@@ -48,6 +48,23 @@ describe('automatic scheduling', () => {
     }
   })
 
+  it('puts exactly 2 on the opening and 7 PM shifts, counting the opening as 2 hours in a row', () => {
+    const file = shop()
+    const result = generateSchedule(input(file), { rounds: 200, seed: 3 })
+    const schedule = { ...file.schedules.semester, assignments: result.assignments }
+    const fixed = schedule.shifts.filter((s) => s.opening || s.reopening)
+    expect(fixed).toHaveLength(9)
+    for (const shift of fixed) expect(result.assignments[shift.id]).toHaveLength(2)
+    for (const b of file.baristas) {
+      for (const day of DAYS) {
+        for (const run of stretches(schedule, b.id, day)) {
+          const hours = run.reduce((sum, s) => sum + (s.end - s.start) / 60, 0)
+          expect(hours).toBeLessThanOrEqual(3)
+        }
+      }
+    }
+  })
+
   it('keeps each barista to one stretch of at most 3 hours a day', () => {
     const file = shop()
     const schedule = { ...file.schedules.semester, assignments: generateSchedule(input(file), { rounds: 200 }).assignments }
