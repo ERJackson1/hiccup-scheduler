@@ -147,20 +147,24 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
         const roles = people.map((id) => input.baristas.find((b) => b.id === id)?.role)
         const needsSenior = roles.includes('newHire') && !roles.some((r) => r === 'manager' || r === 'veteran')
         const slotsLeft = shift.needed - people.length
-        const candidates = input.baristas.filter((b) => {
+        const eligible = (b: Barista, allowSecondStretch: boolean) => {
           if (people.includes(b.id) || !h.canWork(b.id, shift)) return false
           if ((hours.get(b.id) ?? 0) + durationHours(shift) > h.maxFor(b)) return false
           // Don't add someone already working today in a separate stretch.
           const prior = dayShifts[i - 1]
           const continuing = prior && prior.end === shift.start && a[prior.id]?.includes(b.id)
-          if (!continuing && worksDay(a, dayShifts, b.id)) return false
+          if (!continuing && !allowSecondStretch && worksDay(a, dayShifts, b.id)) return false
           if (continuing && runLengthEndingAt(a, dayShifts, i - 1, b.id) >= input.rules.maxConsecutiveHours) return false
           if (breaksCloserRule(input, h, a, b.id, shift)) return false
           // Keep room for a manager or veteran when a new hire is on.
           if (needsSenior && slotsLeft === 1 && b.role === 'newHire') return false
           if (b.role === 'newHire' && slotsLeft === 1 && !roles.some((r) => r === 'manager' || r === 'veteran')) return false
           return true
-        })
+        }
+        // Keeping hours together is only a preference: if nobody else can cover this hour,
+        // allow someone a second stretch rather than leave the shift short.
+        let candidates = input.baristas.filter((b) => eligible(b, false))
+        if (candidates.length === 0) candidates = input.baristas.filter((b) => eligible(b, true))
         if (candidates.length === 0) break
         const best = pick(candidates, (b) => {
           const worked = hours.get(b.id) ?? 0

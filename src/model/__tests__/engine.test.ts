@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newSemesterFile, regularHours } from '../defaults'
+import { newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
 import { generateSchedule, scoreSchedule } from '../engine'
 import { stretches } from '../rules'
 import { DAYS, type AvailabilityResponse, type Role, type SemesterFile, type TimeOfDay } from '../types'
@@ -57,6 +57,28 @@ describe('automatic scheduling', () => {
         for (const run of runs) expect(run.length).toBeLessThanOrEqual(3)
       }
     }
+  })
+
+  it('gives someone a second stretch rather than leave a late hour short', () => {
+    const file = newSemesterFile('Small')
+    file.defaults.minHours = 0
+    file.baristas = [
+      { id: 'x', name: 'X', role: 'veteran' },
+      { id: 'y', name: 'Y', role: 'veteran' },
+    ]
+    const hours = { ...regularHours(), tue: [], wed: [], thu: [], fri: [] }
+    hours.mon = [{ start: 7 * 60, end: 9 * 60 }, { start: 15 * 60, end: 16 * 60 }]
+    file.schedules.semester.hours = hours
+    file.schedules.semester.shifts = shiftsFromHours(hours, 2)
+    for (const id of ['x', 'y']) {
+      file.schedules.semester.responses[id] = {
+        baristaId: id, kind: 'semester', available: hours, preferredTimes: [], workWith: [], preferNotWith: [],
+        submittedAt: '2027-01-10T00:00:00.000Z',
+      }
+    }
+    const result = generateSchedule(input(file), { rounds: 20, seed: 1 })
+    expect(result.problems.filter((p) => p.severity === 'strict')).toEqual([])
+    expect(result.assignments['mon-900-960']?.length).toBe(2)
   })
 
   it('never changes a shift the manager set by hand', () => {
