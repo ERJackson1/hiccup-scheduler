@@ -70,6 +70,11 @@ const sched = await section('Semester template: schedule')
 const rc = await page.evaluateHandle((s) => { const h = [...s.querySelectorAll('h3')].find((x) => x.textContent === 'Hours per barista'); return h }, sched)
 const b1 = await rc.boundingBox(); const sb = await sched.boundingBox()
 await page.screenshot({ path: `${IMG}rulecheck.png`, clip: { x: sb.x - 8, y: b1.y - 6, width: sb.width + 16, height: sb.y + sb.height - b1.y + 10 }, captureBeyondViewport: true })
+// Who's free panel for one shift
+await page.click('button[aria-label="Who\'s free for Tuesday 4 PM to 5 PM"]')
+await new Promise((r) => setTimeout(r, 300))
+await (await page.$('.free-panel')).screenshot({ path: `${IMG}whos-free.png` })
+await page.evaluate(() => [...document.querySelectorAll('.free-panel button')].find((b) => b.textContent === 'Close').click())
 // Notice text
 console.log('notice:', await page.$eval('.notice', (n) => n.textContent).catch(() => 'none'))
 // Availability link -> barista page on a phone

@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { checkSchedule, weeklyHours, type Problem } from '../model/rules'
 import { gridRows, shiftLabel } from '../model/gridRows'
 import { DAYS, DAY_LABELS, ROLE_LABELS, type ScheduleKind, type SemesterFile } from '../model/types'
+import { whoIsFree } from '../model/whoIsFree'
 
 interface Props {
   file: SemesterFile
@@ -24,6 +26,8 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
   const problems = checkSchedule({ schedule, baristas: file.baristas, rules: file.rules, defaults: file.defaults })
   const days = DAYS.filter((d) => schedule.shifts.some((s) => s.day === d))
   const name = (id: string) => file.baristas.find((b) => b.id === id)?.name || 'Unnamed'
+  const [freeFor, setFreeFor] = useState<string | null>(null)
+  const free = freeFor ? whoIsFree(file, kind, freeFor) : null
 
   if (schedule.shifts.length === 0) return <p className="muted">No shifts yet.</p>
 
@@ -51,7 +55,7 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
                 const locked = schedule.lockedShifts.includes(shift.id)
                 const short = people.length < shift.needed
                 return (
-                  <td key={day} className={short ? 'short' : undefined}>
+                  <td key={day} className={[short && 'short', freeFor === shift.id && 'selected'].filter(Boolean).join(' ') || undefined}>
                     {mixed && <div className="muted">{shiftLabel(shift)}</div>}
                     {shift.opening && <div className="muted">Opening, exactly {shift.needed}</div>}
                     {shift.reopening && <div className="muted">After dinner, exactly {shift.needed}</div>}
@@ -84,6 +88,16 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
                           </option>
                         ))}
                     </select>
+                    <div>
+                      <button
+                        type="button"
+                        className="link"
+                        aria-label={`Who's free for ${DAY_LABELS[day]} ${shiftLabel(shift)}`}
+                        onClick={() => setFreeFor(freeFor === shift.id ? null : shift.id)}
+                      >
+                        Who's free
+                      </button>
+                    </div>
                     {locked && (
                       <div>
                         <span className="muted">Set by hand</span>{' '}
@@ -99,6 +113,76 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
           ))}
         </tbody>
       </table>
+
+      {free && (
+        <aside className="free-panel" aria-label="Who's free">
+          <div className="free-head">
+            <h3>
+              Who's free: {DAY_LABELS[free.shift.day]} {shiftLabel(free.shift)}
+            </h3>
+            <button type="button" className="link" onClick={() => setFreeFor(null)}>
+              Close
+            </button>
+          </div>
+          <p className="muted">
+            Has {free.onShift.length} of {free.shift.needed}
+            {free.onShift.length > 0 && `: ${free.onShift.map((b) => b.name || 'Unnamed').join(', ')}`}.
+          </p>
+          {free.onShift.some((b) => b.role === 'newHire') && !free.onShift.some((b) => b.role !== 'newHire') && (
+            <p className="free-warning">A new hire is on it with no manager or veteran.</p>
+          )}
+          {free.free.length === 0 ? (
+            <p>Nobody else said they're free for this shift.</p>
+          ) : (
+            <ul className="free-list">
+              {free.free.map((f) => (
+                <li key={f.barista.id}>
+                  <div className="free-name">
+                    <strong>{f.barista.name || 'Unnamed'}</strong> <span className="muted">{ROLE_LABELS[f.barista.role]}</span>
+                  </div>
+                  <div className="muted">
+                    {f.hours} hour{f.hours === 1 ? '' : 's'} now
+                    {f.minHours > 0 ? ` (${f.minHours} to ${f.maxHours})` : ` (up to ${f.maxHours})`}
+                  </div>
+                  {f.warnings.map((w) => (
+                    <div key={w} className="free-warning">
+                      {w}
+                    </div>
+                  ))}
+                  {f.cautions.map((c) => (
+                    <div key={c} className="free-caution">
+                      {c}
+                    </div>
+                  ))}
+                  {f.notes.map((n) => (
+                    <div key={n} className="free-note">
+                      {n}
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => onOverride(free.shift.id, [...free.onShift.map((b) => b.id), f.barista.id])}
+                  >
+                    Add
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {free.notFree.length > 0 && (
+            <details>
+              <summary>Not free then ({free.notFree.length})</summary>
+              <p>{free.notFree.map((b) => b.name || 'Unnamed').join(', ')}</p>
+            </details>
+          )}
+          {free.noAnswer.length > 0 && (
+            <details>
+              <summary>Haven't sent availability ({free.noAnswer.length})</summary>
+              <p>{free.noAnswer.map((b) => b.name || 'Unnamed').join(', ')}</p>
+            </details>
+          )}
+        </aside>
+      )}
 
       <h3>Hours per barista</h3>
       <p>
