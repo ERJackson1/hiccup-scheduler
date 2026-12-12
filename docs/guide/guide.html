@@ -1,36 +1,49 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Hiccup Scheduler: Manager Guide</title>
 <style>
+/* Hiccup palette: Deep Aubergine #3e1952, Smoked Plum #392b40, Dark Olive Moss #524f19,
+   Deep Slate Teal #194552, Mist Lavender #f0eef2 (the same colors as the app). */
+:root {
+  --aubergine: #3e1952; --plum: #392b40; --moss: #524f19; --teal: #194552; --lavender: #f0eef2;
+  --lavender-deep: #e4dfe8; --line: #ddd6e3; --muted: #6a5d72; --moss-tint: #eeedd9;
+  --danger: #8c1d2c; --danger-tint: #f8e1e4;
+}
 @page { size: letter; margin: 18mm 16mm 18mm 16mm; }
-body { font-family: 'Inter', system-ui, sans-serif; color: #1f2328; font-size: 10.5pt; line-height: 1.5; }
-h1 { font-size: 26pt; margin: 0 0 6px; color: #3e2614; }
-h2 { font-size: 16pt; color: #6b4226; border-bottom: 2px solid #e3d8cc; padding-bottom: 4px; margin: 0 0 10px; break-after: avoid; }
-h3 { font-size: 12pt; margin: 14px 0 4px; break-after: avoid; }
+body { font-family: 'Inter', system-ui, sans-serif; color: var(--plum); font-size: 10.5pt; line-height: 1.5; }
+h1 { font-size: 26pt; margin: 0 0 6px; color: var(--aubergine); }
+h2 { font-size: 16pt; color: var(--aubergine); border-bottom: 3px solid var(--moss); padding-bottom: 4px; margin: 0 0 10px; break-after: avoid; }
+h3 { font-size: 12pt; margin: 14px 0 4px; color: var(--teal); break-after: avoid; }
+strong { color: var(--aubergine); }
+a { color: var(--teal); }
 section { break-before: page; }
 section.flow { break-before: auto; margin-top: 18px; }
 p { margin: 0 0 8px; }
 ol, ul { margin: 0 0 8px; padding-left: 20px; }
 li { margin-bottom: 3px; }
-img { max-width: 100%; border: 1px solid #ddd6cc; border-radius: 6px; display: block; margin: 8px 0 10px; break-inside: avoid; }
+li::marker { color: var(--moss); }
+img { max-width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; margin: 8px 0 10px; break-inside: avoid; }
 .cover { height: 230mm; display: flex; flex-direction: column; justify-content: center; }
-.cover .sub { font-size: 14pt; color: #6b6b66; margin-bottom: 28px; }
-.box { background: #f7f1ea; border-left: 4px solid #6b4226; padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; break-inside: avoid; }
-.warn { background: #fdecea; border-left-color: #b3261e; }
+.cover h1 { font-size: 34pt; }
+.cover .sub { font-size: 14pt; color: var(--muted); margin-bottom: 28px; padding-bottom: 14px; border-bottom: 4px solid var(--moss); }
+.box { background: var(--lavender); border-left: 4px solid var(--aubergine); padding: 8px 12px; margin: 10px 0; border-radius: 0 6px 6px 0; break-inside: avoid; }
+.warn { background: var(--danger-tint); border-left-color: var(--danger); }
 table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; break-inside: avoid; }
-th, td { border: 1px solid #e3e1da; padding: 4px 8px; text-align: left; vertical-align: top; }
-th { background: #f3efe8; }
+th, td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+th { background: var(--aubergine); color: #fff; font-weight: 600; }
+tr:nth-child(even) td { background: #faf9fb; }
 .two { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; align-items: start; }
 .phone img { width: 165px; margin: 0; }
-code { background: #f1efe8; padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
+code { background: var(--lavender); color: var(--aubergine); padding: 1px 4px; border-radius: 3px; font-size: 9.5pt; }
 .toc li { margin-bottom: 2px; }
-.muted { color: #6b6b66; }
+.muted { color: var(--muted); }
 .ex { width: auto; font-size: 9pt; }
 .ex td, .ex th { padding: 2px 6px; text-align: center; min-width: 44px; }
-.ex td.w { background: #6b4226; color: #fff; }
+.ex td.w { background: var(--aubergine); color: #fff; }
 .check li { list-style: none; margin-left: -18px; }
-.check li::before { content: "\2610  "; font-size: 12pt; }
-dl dt { font-weight: 600; margin-top: 6px; }
+.check li::before { content: "\2610  "; font-size: 12pt; color: var(--moss); }
+dl dt { font-weight: 600; margin-top: 6px; color: var(--aubergine); }
 dl dd { margin: 0 0 4px 16px; }
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 </style></head><body>
 
 <div class="cover">
@@ -179,7 +192,7 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Regular hours are filled in for you, as in the table in section 2: the semester template gets the semester hours and finals week gets the usual finals hours. Change them any time: remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours and staffing</em> (or <em>Reset to usual finals hours and staffing</em>) puts back the usual hours, shifts and number of baristas in one click. Who is already scheduled is kept.</p>
 <img src="img/hours.png" style="max-width:62%">
 <h3>Shifts</h3>
-<p>Each day starts with the 7 to 9 AM opening shift and every other open hour is one shift. The opening shift and the 7 PM hour show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. The other hours start with the shop's usual numbers: 3 on most hours, 2 at 4 PM Monday to Thursday, and 2 at 9 AM on Thursday in the semester template. Change any hour here. If the shop ever wants shifts that don't start on the hour, open <em>Change the shift times</em> and set each day's times. After changing shop hours, shift times or those rules, press <em>Rebuild shifts</em>.</p>
+<p>Each day starts with the 7 to 9 AM opening shift and every other open hour is one shift. The opening shift and the 7 PM hour show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. The other hours start with the shop's usual numbers: 3 on most hours, and 2 at 4 PM Monday to Thursday (3 on Friday). Change any hour here. If the shop ever wants shifts that don't start on the hour, open <em>Change the shift times</em> and set each day's times. After changing shop hours, shift times or those rules, press <em>Rebuild shifts</em>.</p>
 <img src="img/shifts.png" style="max-width:62%">
 </section>
 

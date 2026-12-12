@@ -77,7 +77,7 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
         <h2>When can you work?</h2>
         <p className="muted">
           Press and drag across the hours you can work. Start on a filled hour and drag to erase. Tap one hour to
-          switch just that one.
+          switch just that one. On a phone, swipe on the times down the left side to scroll.
         </p>
         <PaintGrid slots={slots} painted={painted} onChange={setPainted} />
         <p className="muted">
