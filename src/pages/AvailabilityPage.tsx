@@ -35,9 +35,11 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
 
   if (link) {
     return (
-      <main>
-        <h1>Almost done</h1>
-        <p>Copy this link and send it to your manager. Your availability is not saved until they open it.</p>
+      <main className="availability">
+        <header>
+          <h1>Almost done</h1>
+          <p>Copy this link and send it to your manager. Your availability is not saved until they open it.</p>
+        </header>
         <div className="row">
           <input readOnly value={link} className="wide" aria-label="Your response link" />
           <CopyButton text={link} />
@@ -50,11 +52,13 @@ export function AvailabilityPage({ request }: { request: AvailabilityRequest }) 
   }
 
   return (
-    <main>
-      <h1>Hiccup availability</h1>
-      <p>
-        {request.semesterName}, {scheduleLabel}. Nothing is sent until you copy the link at the end.
-      </p>
+    <main className="availability">
+      <header>
+        <h1>Hiccup availability</h1>
+        <p>
+          {request.semesterName}, {scheduleLabel}. Nothing is sent until you copy the link at the end.
+        </p>
+      </header>
 
       <section>
         <h2>Who are you?</h2>

@@ -1,58 +1,185 @@
+/*
+ * Hiccup palette. Text and control colors are checked against WCAG AA:
+ * body text on Mist Lavender 11.4:1, muted text 5.3:1, white on Deep Aubergine 14.3:1,
+ * Deep Slate Teal links on white 10.4:1, form control borders 3:1 or more.
+ */
 :root {
+  --aubergine: #3e1952; /* primary / dominant */
+  --aubergine-dark: #2c0f3c;
+  --plum: #392b40; /* muted support: body text */
+  --moss: #524f19; /* primary accent */
+  --moss-tint: #eeedd9;
+  --teal: #194552; /* secondary accent: links, focus */
+  --teal-tint: #e3edf0;
+  --lavender: #f0eef2; /* light neutral: page background */
+  --lavender-deep: #e4dfe8;
+  --muted: #6a5d72;
+  --line: #ddd6e3;
+  --control-border: #8a7f91;
+  --danger-tint: #f8e1e4;
+  --danger: #8c1d2c;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(62, 25, 82, 0.06), 0 4px 14px rgba(62, 25, 82, 0.06);
+
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: #1f2328;
-  background: #fafaf7;
+  color: var(--plum);
+  background: var(--lavender);
   line-height: 1.5;
+  accent-color: var(--aubergine);
 }
 body { margin: 0; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
-h1 { margin: 0 0 4px; }
-h2 { font-size: 1.15rem; margin: 24px 0 8px; }
-section { border-top: 1px solid #e3e1da; padding-top: 8px; }
-.muted { color: #6b6b66; }
-.notice { max-width: 928px; margin: 12px auto; background: #fff6d6; border: 1px solid #e8d48a; padding: 8px 16px; border-radius: 6px; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+h1 { margin: 0 0 4px; color: var(--aubergine); letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; color: var(--aubergine); }
+h3 { font-size: 1rem; margin: 16px 0 4px; color: var(--aubergine); }
+a { color: var(--teal); }
+.muted { color: var(--muted); }
+
+/* Page header: a Deep Aubergine band with light text. */
+main > header {
+  background: var(--aubergine);
+  background-image: linear-gradient(135deg, var(--aubergine) 0%, #4a2462 60%, var(--aubergine-dark) 100%);
+  color: var(--lavender);
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+  border-bottom: 4px solid var(--moss);
+}
+main > header h1 { color: #fff; }
+main > header p { margin: 0; }
+main > header .muted { color: #d9cfe0; }
+
+/* Each section is a white card on the lavender page. */
+section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 16px 0;
+  box-shadow: var(--shadow);
+}
+section > p:first-of-type { margin-top: 0; }
+
+.notice {
+  max-width: 928px; margin: 12px auto; box-sizing: border-box;
+  background: var(--moss-tint); border: 1px solid #cfcca0; border-left: 5px solid var(--moss);
+  padding: 10px 16px; border-radius: 8px;
+}
+main .notice { max-width: none; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
 .wide { flex: 1; min-width: 240px; }
 .narrow { width: 4.5em; }
-input, select, button, .button { font: inherit; padding: 4px 8px; border: 1px solid #c9c6bc; border-radius: 6px; background: #fff; }
-button, .button { cursor: pointer; background: #6b4226; color: #fff; border-color: #6b4226; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
-button.link { background: none; border: none; color: #6b4226; text-decoration: underline; padding: 0 4px; }
-.tabs { display: flex; gap: 4px; margin-top: 24px; }
-.tabs button { background: #fff; color: #6b4226; }
-.tabs button[aria-pressed='true'] { background: #6b4226; color: #fff; }
-table.grid { border-collapse: collapse; margin: 8px 0; }
-table.grid th, table.grid td { border: 1px solid #e3e1da; padding: 4px 8px; text-align: left; vertical-align: top; }
-fieldset { border: 1px solid #e3e1da; border-radius: 6px; margin: 8px 0; }
-.slot { display: inline-flex; gap: 4px; align-items: center; margin: 2px 12px 2px 0; }
-h3 { font-size: 1rem; margin: 16px 0 4px; }
+
+input, select, button, .button {
+  font: inherit; padding: 5px 10px; border: 1px solid var(--control-border); border-radius: 8px;
+  background: #fff; color: var(--plum);
+}
+input:focus-visible, select:focus-visible, button:focus-visible, .button:focus-within, a:focus-visible {
+  outline: 3px solid var(--teal); outline-offset: 2px;
+}
+input[readonly] { background: var(--lavender); }
+input[type='checkbox'] { width: 1.05em; height: 1.05em; padding: 0; }
+
+button, .button {
+  cursor: pointer; background: var(--aubergine); color: #fff; border-color: var(--aubergine);
+  font-weight: 600; transition: background-color 0.15s, box-shadow 0.15s;
+}
+button:hover:not(:disabled), .button:hover { background: var(--aubergine-dark); box-shadow: 0 2px 6px rgba(62, 25, 82, 0.25); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.link {
+  background: none; border: none; color: var(--teal); text-decoration: underline; text-underline-offset: 2px;
+  padding: 0 4px; font-weight: 500; box-shadow: none;
+}
+button.link:hover:not(:disabled) { background: none; color: var(--aubergine); box-shadow: none; }
+
+/* Schedule tabs: a segmented control. */
+.tabs {
+  display: inline-flex; gap: 4px; margin-top: 24px; padding: 4px;
+  background: #fff; border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+}
+.tabs button { background: transparent; color: var(--aubergine); border-color: transparent; border-radius: 999px; padding: 6px 16px; }
+.tabs button:hover:not(:disabled) { background: var(--lavender-deep); box-shadow: none; }
+.tabs button[aria-pressed='true'] { background: var(--aubergine); color: #fff; }
+
+table.grid { border-collapse: separate; border-spacing: 0; margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+table.grid tr > :last-child { border-right: none; }
+table.grid tbody tr:last-child > * { border-bottom: none; }
+table.grid thead th { background: var(--aubergine); color: #fff; font-weight: 600; font-size: 0.9rem; }
+table.grid tbody th { background: var(--lavender); color: var(--aubergine); white-space: nowrap; }
+table.grid tbody tr:nth-child(even) td { background: #faf9fb; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+.slot { display: inline-flex; gap: 6px; align-items: center; margin: 2px 12px 2px 0; }
 table.assignments td { min-width: 120px; font-size: 0.9rem; }
-table.assignments td.short { background: #fdecea; }
+table.grid.assignments tbody tr td.short { background: var(--danger-tint); box-shadow: inset 4px 0 0 var(--danger); }
 table.assignments select { font-size: 0.85rem; padding: 2px 4px; max-width: 130px; }
+details summary { cursor: pointer; color: var(--aubergine); font-weight: 600; }
+
+/* Barista availability page. */
+.availability .slot {
+  margin: 4px 6px 4px 0; padding: 8px 14px; min-height: 24px;
+  border: 1px solid var(--control-border); border-radius: 999px; background: #fff; cursor: pointer;
+}
+.availability .slot:has(input:checked) { background: var(--teal-tint); border-color: var(--teal); color: var(--teal); font-weight: 600; }
+.availability select { min-width: 220px; padding: 8px 12px; }
+.availability > button:last-child { padding: 12px 24px; font-size: 1.05rem; border-radius: 10px; }
 
 /* Availability calendar: press and drag to paint. touch-action stops the page scrolling mid-drag on phones. */
-.paint-grid { display: grid; gap: 3px; touch-action: none; user-select: none; -webkit-user-select: none; max-width: 640px; margin: 8px 0; }
-.paint-day { text-align: center; font-weight: 600; font-size: 0.85rem; }
-.paint-hour { font-size: 0.8rem; color: #6b6b66; padding-right: 6px; text-align: right; align-self: center; white-space: nowrap; }
-.paint-cell { height: 30px; min-width: 0; padding: 0; border: 1px solid #d9d5c9; border-radius: 4px; background: #fff; cursor: pointer; }
-.paint-cell.on { background: #6b4226; border-color: #6b4226; }
-.paint-cell.closed { background: repeating-linear-gradient(45deg, #f1efe8, #f1efe8 4px, #e7e4da 4px, #e7e4da 8px); border: none; }
-.paint-cell:focus-visible { outline: 2px solid #2d6cdf; outline-offset: 1px; }
-@media (max-width: 480px) { .paint-cell { height: 34px; } main { padding: 16px 10px 48px; } }
+.paint-grid { display: grid; gap: 4px; touch-action: none; user-select: none; -webkit-user-select: none; max-width: 640px; margin: 12px 0; }
+.paint-day {
+  text-align: center; font-weight: 700; font-size: 0.85rem; color: var(--aubergine);
+  background: var(--lavender); border-radius: 6px; padding: 4px 0;
+}
+.paint-hour { font-size: 0.8rem; color: var(--muted); padding-right: 6px; text-align: right; align-self: center; white-space: nowrap; }
+.paint-cell {
+  position: relative; height: 32px; min-width: 0; padding: 0;
+  border: 1px solid var(--control-border); border-radius: 6px; background: #fff; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Hover tint only where there is a real mouse, so a tapped cell on a phone never looks half painted. */
+@media (hover: hover) { .paint-cell:hover:not(.on) { background: var(--lavender-deep); } }
+.paint-cell:hover { box-shadow: none; }
+.paint-cell.on, .paint-cell.on:hover { background: var(--aubergine); border-color: var(--aubergine); }
+/* A check mark, so painted hours do not rely on color alone. */
+.paint-cell.on::after {
+  content: ''; position: absolute; left: 50%; top: 45%; width: 6px; height: 11px;
+  border: solid var(--lavender); border-width: 0 2.5px 2.5px 0; transform: translate(-50%, -50%) rotate(45deg);
+}
+.paint-cell.closed {
+  background: repeating-linear-gradient(45deg, var(--lavender), var(--lavender) 4px, var(--lavender-deep) 4px, var(--lavender-deep) 8px);
+  border: none; cursor: default;
+}
+.paint-cell:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; z-index: 1; }
+
+@media (max-width: 600px) {
+  main { padding: 12px 10px 48px; }
+  main > header { padding: 16px; border-radius: 12px; margin-bottom: 12px; }
+  main > header h1 { font-size: 1.6rem; }
+  section { padding: 14px; margin: 12px 0; border-radius: 12px; }
+  .paint-grid { gap: 3px; }
+  .paint-cell { height: 38px; }
+  .availability select { width: 100%; padding: 10px 12px; }
+  .availability > button:last-child { width: 100%; padding: 14px; }
+  .wide { min-width: 0; }
+}
 
 /* Posted schedule */
 a.button { text-decoration: none; display: inline-block; }
 .posted-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.posted-day { border: 1px solid #e3e1da; border-radius: 6px; padding: 8px 10px; }
-.posted-day h2 { margin: 0 0 6px; }
+section.posted-day { margin: 0; padding: 0 0 6px; overflow: hidden; }
+.posted-day h2 { margin: 0 0 6px; padding: 6px 10px; background: var(--aubergine); color: #fff; font-size: 1.05rem; }
+.posted-day > p { margin: 4px 10px; }
 .posted-day table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-.posted-day td { padding: 2px 4px; vertical-align: top; }
-.posted-day td.when { white-space: nowrap; color: #4a4a45; }
+.posted-day td { padding: 3px 10px; vertical-align: top; }
+.posted-day tr + tr td { border-top: 1px solid var(--line); }
+.posted-day td.when { white-space: nowrap; color: var(--teal); font-weight: 600; }
 @media print {
   @page { size: landscape; margin: 12mm; }
   :root, body { background: #fff; }
   .no-print { display: none !important; }
   .print-page { max-width: none; padding: 0; }
   .posted-week { grid-template-columns: repeat(5, 1fr); }
-  .posted-day { break-inside: avoid; }
+  section.posted-day { break-inside: avoid; box-shadow: none; }
+  .posted-day h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
