@@ -31,6 +31,10 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 - Each barista stays within their minimum and maximum weekly hours. If their availability can't cover the minimum, they are scheduled for what they can work and flagged. Finals week has no minimum.
 - "Prefer not to work with" is a preference, not a strict rule.
 
+## Updating the manager guide
+
+After any visual change to the app, run `npm run guide`. It builds the app, retakes the guide's screenshots with made-up staff and re-renders `docs/manager-guide.pdf`. It needs Google Chrome or Chromium (set `CHROME_PATH` if it isn't at `/usr/bin/google-chrome`). Commit the new images and PDF with the change.
+
 ## Development
 
 ```sh
