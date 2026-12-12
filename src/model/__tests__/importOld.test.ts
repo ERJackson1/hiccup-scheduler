@@ -40,6 +40,7 @@ function sample(): OldSchedulerData {
     ],
     shiftCfg: { 'Monday-7': 3 },
     defStaff: 2,
+    minConsec: 2,
     dayConfigs: {
       Monday: { active: true, open: 7, close: 21, closures: [{ start: 17, end: 19 }] },
       Tuesday: { active: true, open: 19, close: 21, closures: [] },
@@ -74,6 +75,7 @@ describe('importing from the old scheduler', () => {
     expect(finals.responses['old-1'].preferredTimes).toEqual(['morning'])
     expect(finals.responses['old-1'].preferNotWith).toEqual(['old-2'])
     expect(finals.responses['old-2'].workWith).toEqual(['old-3'])
+    expect(file.rules.preferredMinConsecutiveHours).toBe(2)
     // The semester template is left alone.
     expect(file.schedules.semester).toEqual(newSemesterFile('Spring').schedules.semester)
   })

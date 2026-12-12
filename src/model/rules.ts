@@ -21,6 +21,7 @@ export interface Problem {
     | 'max-hours'
     | 'min-hours'
     | 'too-many-in-a-row'
+    | 'short-stretch'
     | 'closer-opens'
     | 'hours-spread-out'
     | 'prefer-not-with'
@@ -179,6 +180,17 @@ function checkDays(ctx: Context): Problem[] {
             message: `${b.name} works ${hours} hours in a row on ${DAY_LABELS[day]} (limit ${ctx.rules.maxConsecutiveHours}).`,
           })
         }
+        // A short stretch is only worth noting when the shop is open long enough for a longer one.
+        const openLength = openStretchHours(ctx.schedule, run[0])
+        const preferred = ctx.rules.preferredMinConsecutiveHours
+        if (hours < preferred && openLength >= preferred) {
+          problems.push({
+            severity: 'preference',
+            rule: 'short-stretch',
+            baristaId: b.id,
+            message: `${b.name} works only ${hours} hour${hours === 1 ? '' : 's'} in a row on ${DAY_LABELS[day]} (${preferred} preferred).`,
+          })
+        }
       }
       if (ctx.rules.keepHoursTogether && runs.length > 1) {
         problems.push({
@@ -191,6 +203,12 @@ function checkDays(ctx: Context): Problem[] {
     }
   }
   return problems
+}
+
+/** How many hours the shop is open without a break around this shift. */
+function openStretchHours(schedule: ScheduleSetup, shift: ShiftBlock): number {
+  const range = (schedule.hours[shift.day] ?? []).find((r) => r.start <= shift.start && r.end >= shift.end)
+  return range ? durationHours(range) : durationHours(shift)
 }
 
 /** The weekly template repeats, so Sunday is followed by Monday. */

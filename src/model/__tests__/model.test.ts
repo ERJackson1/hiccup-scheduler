@@ -207,6 +207,23 @@ describe('scheduling rules', () => {
     expect(rulesBroken(file)).not.toContain('hours-spread-out')
   })
 
+  it('prefers stretches of at least 2 hours, without requiring them', () => {
+    const file = tinyFile()
+    assign(file, [shiftId('mon', 9)], ['v'])
+    const short = check(file).find((p) => p.rule === 'short-stretch')
+    expect(short?.severity).toBe('preference')
+    assign(file, [shiftId('mon', 10)], ['v'])
+    expect(rulesBroken(file)).not.toContain('short-stretch')
+  })
+
+  it('does not ask for a longer stretch than the shop is open', () => {
+    const file = tinyFile()
+    file.rules.preferredMinConsecutiveHours = 3
+    // Tuesday is open 7 to 9 AM only, so 2 hours is the longest possible.
+    assign(file, [shiftId('tue', 7), shiftId('tue', 8)], ['v'])
+    expect(rulesBroken(file)).not.toContain('short-stretch')
+  })
+
   it('stops a closer from opening the next day', () => {
     const file = tinyFile()
     assign(file, [shiftId('mon', 20), shiftId('tue', 7)], ['v'])
@@ -244,8 +261,8 @@ describe('scheduling rules', () => {
   it('counts prefer-not-to-work-with as a preference, not a strict rule', () => {
     const file = tinyFile()
     file.schedules.semester.responses.m.preferNotWith = ['v']
-    assign(file, [shiftId('mon', 9)], ['m', 'v'])
-    const problems = check(file)
+    assign(file, [shiftId('mon', 9), shiftId('mon', 10)], ['m', 'v'])
+    const problems = check(file).filter((p) => p.shiftId === shiftId('mon', 9))
     expect(problems.map((p) => [p.rule, p.severity])).toEqual([['prefer-not-with', 'preference']])
   })
 

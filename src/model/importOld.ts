@@ -43,6 +43,8 @@ export interface OldSchedulerData {
   avail: { employeeId: number; day: string; startHour: number; endHour: number }[]
   shiftCfg?: Record<string, number>
   defStaff?: number
+  /** The old "minimum hours in a row" setting. In V2 this is a preference. */
+  minConsec?: number
   dayConfigs: Record<string, OldDayConfig>
   locks?: Record<string, number[]>
 }
@@ -233,6 +235,10 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
     file: {
       ...file,
       baristas,
+      rules:
+        typeof data.minConsec === 'number' && data.minConsec >= 1
+          ? { ...file.rules, preferredMinConsecutiveHours: data.minConsec }
+          : file.rules,
       schedules: {
         ...file.schedules,
         [kind]: { kind, hours, shifts, responses, assignments, lockedShifts },

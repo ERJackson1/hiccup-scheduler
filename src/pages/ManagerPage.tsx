@@ -283,6 +283,15 @@ export function ManagerPage({ file, onChange }: Props) {
         </label>
         <br />
         <label className="slot">
+          Prefer at least{' '}
+          <NumberInput
+            value={file.rules.preferredMinConsecutiveHours}
+            onChange={(n) => onChange({ ...file, rules: { ...file.rules, preferredMinConsecutiveHours: n ?? 1 } })}
+          />{' '}
+          hours in a row (a preference, not a requirement)
+        </label>
+        <br />
+        <label className="slot">
           <input
             type="checkbox"
             checked={file.rules.closersDontOpen}

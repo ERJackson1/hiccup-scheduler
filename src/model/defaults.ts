@@ -70,7 +70,7 @@ export function newSemesterFile(semesterName: string): SemesterFile {
     semesterName,
     baristas: [],
     defaults,
-    rules: { maxConsecutiveHours: 3, keepHoursTogether: true, closersDontOpen: true },
+    rules: { maxConsecutiveHours: 3, preferredMinConsecutiveHours: 2, keepHoursTogether: true, closersDontOpen: true },
     schedules: {
       semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift),
       // Finals hours start as a copy of the regular hours; the manager edits them.

@@ -19,7 +19,7 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 ## Scheduling rules
 
 - Shifts are one hour long with 2 to 3 baristas.
-- A barista works at most 3 hours in a row.
+- A barista works at most 3 hours in a row, and preferably at least 2.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
 - Every shift with a new hire includes a manager or veteran.

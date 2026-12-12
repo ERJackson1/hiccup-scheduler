@@ -54,6 +54,8 @@ export function checkSemesterFile(data: unknown): string[] {
     problems.push('The scheduling rules are missing.')
   } else if (!(file.rules.maxConsecutiveHours >= 1)) {
     problems.push('The most hours in a row must be at least 1.')
+  } else if (typeof file.rules.preferredMinConsecutiveHours !== 'number') {
+    problems.push('The preferred shortest stretch of hours is missing.')
   }
   for (const kind of ['semester', 'finals'] as const) {
     const schedule = file.schedules?.[kind]

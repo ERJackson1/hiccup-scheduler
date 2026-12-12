@@ -97,6 +97,8 @@ export interface SemesterFile {
 export interface SchedulingRules {
   /** Longest run of back-to-back hours one barista can work. */
   maxConsecutiveHours: number
+  /** Preferred shortest run of back-to-back hours (a preference, not a requirement). */
+  preferredMinConsecutiveHours: number
   /** Keep each barista's hours on a day in one stretch instead of spread out. */
   keepHoursTogether: boolean
   /** Whoever works the last hour of a day does not work the first hour of the next open day. */
