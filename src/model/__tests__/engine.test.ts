@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { plainHours, plainSemesterFile } from './fixtures'
+import { newSemesterFile, shiftsFromHours } from '../defaults'
 import { generateSchedule, scoreSchedule } from '../engine'
 import { stretches } from '../rules'
 import { DAYS, type AvailabilityResponse, type Role, type SemesterFile, type TimeOfDay } from '../types'
 
 /** A made-up shop of 20 baristas with varied availability, roles and preferences. */
 function shop(): SemesterFile {
-  const file = newSemesterFile('Test semester')
+  const file = plainSemesterFile('Test semester')
   const roles: Role[] = ['manager', 'manager', 'manager', ...Array(11).fill('veteran'), ...Array(6).fill('newHire')]
   const times: TimeOfDay[] = ['morning', 'afternoon', 'night']
   file.baristas = roles.map((role, i) => ({ id: `b${i}`, name: `Barista ${i}`, role }))
   file.defaults.minHours = 3
   file.defaults.maxHours = 10
   for (const [i, b] of file.baristas.entries()) {
-    const hours = regularHours()
+    const hours = plainHours()
     // Everyone has class at some point: drop a different block of hours per barista.
     for (const day of DAYS) {
       if ((i + DAYS.indexOf(day)) % 3 === 0) hours[day] = hours[day].filter((r) => r.start >= 17 * 60)
@@ -65,6 +66,20 @@ describe('automatic scheduling', () => {
     }
   })
 
+  it('fills the real class-period week with no strict problems', () => {
+    const file = shop()
+    const real = newSemesterFile('Real')
+    file.schedules.semester = { ...real.schedules.semester, responses: file.schedules.semester.responses }
+    for (const r of Object.values(file.schedules.semester.responses)) {
+      // Everyone can work whatever the shop is open, minus the same class blocks as before.
+      r.available = Object.fromEntries(
+        Object.entries(r.available).map(([day, ranges]) => [day, ranges.length ? real.schedules.semester.hours[day as 'mon'] : []]),
+      ) as typeof r.available
+    }
+    const result = generateSchedule(input(file), { rounds: 200, seed: 3 })
+    expect(result.problems.filter((p) => p.severity === 'strict')).toEqual([])
+  })
+
   it('keeps each barista to one stretch of at most 3 hours a day', () => {
     const file = shop()
     const schedule = { ...file.schedules.semester, assignments: generateSchedule(input(file), { rounds: 200 }).assignments }
@@ -77,13 +92,13 @@ describe('automatic scheduling', () => {
   })
 
   it('gives someone a second stretch rather than leave a late hour short', () => {
-    const file = newSemesterFile('Small')
+    const file = plainSemesterFile('Small')
     file.defaults.minHours = 0
     file.baristas = [
       { id: 'x', name: 'X', role: 'veteran' },
       { id: 'y', name: 'Y', role: 'veteran' },
     ]
-    const hours = { ...regularHours(), tue: [], wed: [], thu: [], fri: [] }
+    const hours = { ...plainHours(), tue: [], wed: [], thu: [], fri: [] }
     hours.mon = [{ start: 7 * 60, end: 9 * 60 }, { start: 15 * 60, end: 16 * 60 }]
     file.schedules.semester.hours = hours
     file.schedules.semester.shifts = shiftsFromHours(hours, 2)

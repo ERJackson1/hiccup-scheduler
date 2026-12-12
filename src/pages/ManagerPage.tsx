@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { AssignmentGrid } from '../components/AssignmentGrid'
 import { generateSchedule } from '../model/engine'
 import { HoursEditor } from '../components/HoursEditor'
-import { layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import { classShiftTimes, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import { gridRows, shiftLabel } from '../model/gridRows'
 import { buildRequest, parseHash, requestHash } from '../model/links'
 import { looksLikeOldScheduler, importOldScheduler } from '../model/importOld'
 import { addResponse, fileName, overrideShift, parseSemesterFile, serialize } from '../model/semesterFile'
-import { formatTime12 } from '../model/time'
 import {
   DAYS,
   DAY_LABELS,
@@ -241,15 +241,51 @@ export function ManagerPage({ file, onChange }: Props) {
       <section>
         <h2>{KIND_LABELS[kind]}: shifts</h2>
         <p className="muted">
-          Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
-          the shop reopens (7 PM) also has exactly 2. Every other shift is one hour: set how many baristas each needs
-          (usually 2 or 3). After changing the shop hours or these shift rules, rebuild the shifts.
+          Shifts follow class periods: 7 to 8:50 AM, then 8:50 to 9:45 AM on Monday, Wednesday and Friday (closed
+          until 10:50) or 8:50 to 9:50 and 9:50 to 10:50 AM on Tuesday and Thursday, then hourly from 10:50. After
+          dinner, shifts run 6:45 to 7:50 PM and 7:50 to 9 PM. The opening shift and the first shift after dinner
+          always have exactly 2 baristas; set how many every other shift needs (usually 2 or 3).
         </p>
+        <details>
+          <summary>Change the shift times</summary>
+          <p className="muted">
+            Each day's shifts are cut to the shop hours above. After any change here or to the shop hours, press
+            Rebuild shifts.
+          </p>
+          {schedule.shiftTimes ? (
+            <HoursEditor
+              hours={schedule.shiftTimes}
+              onChange={(shiftTimes) => updateSchedule({ shiftTimes })}
+              merge={false}
+              heading="Shift times"
+              noun={{ start: 'shift starts', end: 'shift ends', add: 'Add shift', empty: 'One-hour shifts' }}
+            />
+          ) : (
+            <p>This schedule uses plain one-hour shifts.</p>
+          )}
+          <button type="button" className="link" onClick={() => updateSchedule({ shiftTimes: classShiftTimes() })}>
+            Use the class-period times
+          </button>{' '}
+          {schedule.shiftTimes && (
+            <button type="button" className="link" onClick={() => updateSchedule({ shiftTimes: undefined })}>
+              Use plain one-hour shifts instead
+            </button>
+          )}
+        </details>
         <button
           type="button"
-          onClick={() => updateSchedule({ shifts: shiftsFromHours(schedule.hours, file.defaults.baristasPerShift, layoutFrom(file.rules)) })}
+          onClick={() =>
+            updateSchedule({
+              shifts: shiftsFromHours(
+                schedule.hours,
+                file.defaults.baristasPerShift,
+                layoutFrom(file.rules),
+                schedule.shiftTimes,
+              ),
+            })
+          }
         >
-          Rebuild shifts from hours
+          Rebuild shifts
         </button>{' '}
         <span className="muted">
           Baristas per shift by default{' '}
@@ -304,7 +340,7 @@ export function ManagerPage({ file, onChange }: Props) {
         </label>
         <br />
         <label className="slot">
-          Opening shift: the first{' '}
+          Opening shift (when using one-hour shifts): the first{' '}
           <NumberInput
             value={file.rules.openingShiftHours ?? 2}
             onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftHours: n ?? 0 } })}
@@ -314,11 +350,11 @@ export function ManagerPage({ file, onChange }: Props) {
             value={file.rules.openingShiftBaristas ?? 2}
             onChange={(n) => onChange({ ...file, rules: { ...file.rules, openingShiftBaristas: n ?? 2 } })}
           />{' '}
-          baristas (0 hours turns this off)
+          baristas (0 hours turns this off). With shift times, the first shift of the day is the opening shift.
         </label>
         <br />
         <label className="slot">
-          After the shop reopens (7 PM), the first hour has exactly{' '}
+          After dinner (6:45 PM), the first shift has exactly{' '}
           <NumberInput
             value={file.rules.reopeningShiftBaristas ?? 2}
             onChange={(n) => onChange({ ...file, rules: { ...file.rules, reopeningShiftBaristas: n ?? 0 } })}
@@ -475,38 +511,38 @@ function PasteResponse({ onSubmit }: { onSubmit: (link: string) => void }) {
   )
 }
 
-/** Hours down the side, days across the top; each cell is one shift's headcount. */
+/** Shift times down the side, days across the top; each cell is one shift's headcount. */
 function ShiftGrid({ shifts, onChange }: { shifts: ShiftBlock[]; onChange: (shifts: ShiftBlock[]) => void }) {
   const days = DAYS.filter((d) => shifts.some((s) => s.day === d))
-  const starts = [...new Set(shifts.map((s) => s.start))].sort((a, b) => a - b)
   if (shifts.length === 0) return <p className="muted">No shifts. Add shop hours, then rebuild the shifts.</p>
   return (
     <table className="grid">
       <thead>
         <tr>
-          <th>Hour</th>
+          <th>Shift</th>
           {days.map((d) => (
             <th key={d}>{DAY_LABELS[d]}</th>
           ))}
         </tr>
       </thead>
       <tbody>
-        {starts.map((start) => (
-          <tr key={start}>
-            <td>{formatTime12(start)}</td>
+        {gridRows(shifts).map((row) => (
+          <tr key={row.start}>
+            <td>{row.label}</td>
             {days.map((day) => {
-              const shift = shifts.find((s) => s.day === day && s.start === start)
-              const within = shifts.find((s) => s.day === day && s.start < start && s.end > start)
-              if (within) return <td key={day} className="muted">Opening shift</td>
+              const shift = shifts.find((s) => s.day === day && s.start === row.start)
+              const within = shifts.find((s) => s.day === day && s.start < row.start && s.end > row.start)
+              if (within) return <td key={day} className="muted">Shift continues</td>
               return (
                 <td key={day}>
+                  {shift && row.mixed && <div className="muted">{shiftLabel(shift)}</div>}
                   {shift?.opening ? (
                     <span title="The opening shift always has this many baristas. Change it under Scheduling rules.">
-                      {shift.needed} (opening, {formatTime12(shift.start)} to {formatTime12(shift.end)})
+                      {shift.needed} (opening)
                     </span>
                   ) : shift?.reopening ? (
-                    <span title="The first hour after reopening always has this many baristas. Change it under Scheduling rules.">
-                      {shift.needed} (reopening)
+                    <span title="The first shift after dinner always has this many baristas. Change it under Scheduling rules.">
+                      {shift.needed} (after dinner)
                     </span>
                   ) : shift ? (
                     <NumberInput

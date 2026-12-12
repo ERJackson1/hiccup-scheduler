@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { plainHours, plainSemesterFile } from './fixtures'
+import { classShiftTimes, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
 import { checkSchedule, stretches } from '../rules'
 import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
@@ -12,7 +13,7 @@ function availableAllWeek(baristaId: string, overrides: Partial<AvailabilityResp
   return {
     baristaId,
     kind: 'semester',
-    available: regularHours(),
+    available: plainHours(),
     preferredTimes: [],
     workWith: [],
     preferNotWith: [],
@@ -22,7 +23,7 @@ function availableAllWeek(baristaId: string, overrides: Partial<AvailabilityResp
 }
 
 function fileWithStaff(): SemesterFile {
-  const file = newSemesterFile('Spring 2027')
+  const file = plainSemesterFile('Spring 2027')
   file.baristas = [
     { id: 'm', name: 'Morgan', role: 'manager' },
     { id: 'v', name: 'Val', role: 'veteran' },
@@ -72,18 +73,26 @@ describe('time helpers', () => {
 })
 
 describe('default shop hours and shifts', () => {
-  it('matches the regular week: Mon to Thu with an evening reopening, Friday without', () => {
+  it('matches the regular week: MWF close for the 10 AM hour, dinner reopens at 6:45, no Friday evening', () => {
     const hours = regularHours()
     expect(hours.mon).toEqual([
-      { start: t('07:00'), end: t('17:00') },
-      { start: t('19:00'), end: t('21:00') },
+      { start: t('07:00'), end: t('09:45') },
+      { start: t('10:50'), end: t('17:00') },
+      { start: t('18:45'), end: t('21:00') },
     ])
-    expect(hours.fri).toEqual([{ start: t('07:00'), end: t('17:00') }])
+    expect(hours.tue).toEqual([
+      { start: t('07:00'), end: t('17:00') },
+      { start: t('18:45'), end: t('21:00') },
+    ])
+    expect(hours.fri).toEqual([
+      { start: t('07:00'), end: t('09:45') },
+      { start: t('10:50'), end: t('17:00') },
+    ])
     expect(hours.sat).toEqual([])
   })
 
   it('cuts open hours into one-hour shifts', () => {
-    const shifts = shiftsFromHours(regularHours(), 2)
+    const shifts = shiftsFromHours(plainHours(), 2)
     // Mon to Thu: 10 daytime + 2 evening hours; Friday: 10.
     expect(shifts.filter((s) => s.day === 'mon')).toHaveLength(12)
     expect(shifts.filter((s) => s.day === 'fri')).toHaveLength(10)
@@ -95,7 +104,7 @@ describe('default shop hours and shifts', () => {
   })
 
   it('makes a short last shift when the shop closes off the hour', () => {
-    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('08:30') }] }
+    const hours = { ...plainHours(), mon: [{ start: t('07:00'), end: t('08:30') }] }
     const mon = shiftsFromHours(hours, 2).filter((s) => s.day === 'mon')
     expect(mon.map((s) => [s.start, s.end])).toEqual([
       [t('07:00'), t('08:00')],
@@ -113,7 +122,7 @@ describe('availability links', () => {
     if (parsed.page !== 'availability') return
     expect(parsed.request.kind).toBe('finals')
     expect(parsed.request.roster[0].name).toBe('Zoë Martínez')
-    expect(parsed.request.hours.fri).toEqual(regularHours().fri)
+    expect(parsed.request.hours.fri).toEqual(plainHours().fri)
   })
 
   it('round-trips a response link', () => {
@@ -168,11 +177,58 @@ describe('semester file', () => {
   })
 })
 
-describe('opening and reopening shifts', () => {
+describe('class-period shift times', () => {
   const layout = layoutFrom(newSemesterFile('x').rules)
+  const ranges = (day: string) =>
+    newSemesterFile('x')
+      .schedules.semester.shifts.filter((s) => s.day === day)
+      .map((s) => `${formatTime12(s.start)}-${formatTime12(s.end)}${s.opening ? ' opening' : ''}${s.reopening ? ' dinner' : ''}`)
+
+  it('gives Monday, Wednesday and Friday their periods, closed for the 10 AM hour', () => {
+    expect(ranges('mon')).toEqual([
+      '7 AM-8:50 AM opening',
+      '8:50 AM-9:45 AM',
+      '10:50 AM-11:50 AM',
+      '11:50 AM-12:50 PM',
+      '12:50 PM-1:50 PM',
+      '1:50 PM-2:50 PM',
+      '2:50 PM-3:50 PM',
+      '3:50 PM-5 PM',
+      '6:45 PM-7:50 PM dinner',
+      '7:50 PM-9 PM',
+    ])
+    expect(ranges('fri')).toEqual(ranges('mon').slice(0, 8))
+  })
+
+  it('gives Tuesday and Thursday 8:50 to 9:50 and 9:50 to 10:50', () => {
+    expect(ranges('tue').slice(0, 4)).toEqual(['7 AM-8:50 AM opening', '8:50 AM-9:50 AM', '9:50 AM-10:50 AM', '10:50 AM-11:50 AM'])
+    expect(ranges('thu')).toEqual(ranges('tue'))
+    expect(ranges('tue')).toHaveLength(11)
+  })
+
+  it('cuts shift times to the shop hours', () => {
+    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('12:00') }] }
+    const mon = shiftsFromHours(hours, 2, layout, classShiftTimes()).filter((s) => s.day === 'mon')
+    expect(mon.map((s) => [formatTime12(s.start), formatTime12(s.end)])).toEqual([
+      ['7 AM', '8:50 AM'],
+      ['8:50 AM', '9:45 AM'],
+      ['10:50 AM', '11:50 AM'],
+      ['11:50 AM', '12 PM'],
+    ])
+  })
+
+  it('sends the shift times with the availability link so baristas paint whole shifts', () => {
+    const file = newSemesterFile('x')
+    const parsed = parseHash(requestHash(buildRequest(file, 'semester')))
+    expect(parsed.page === 'availability' && parsed.request.shiftTimes).toEqual(file.schedules.semester.shiftTimes)
+  })
+})
+
+describe('opening and reopening shifts', () => {
+  const layout = layoutFrom(plainSemesterFile('x').rules)
 
   it('makes 7 to 9 AM one opening shift of exactly 2, and 7 PM a shift of exactly 2', () => {
-    const shifts = shiftsFromHours(regularHours(), 3, layout)
+    const shifts = shiftsFromHours(plainHours(), 3, layout)
     const mon = shifts.filter((s) => s.day === 'mon')
     expect(mon.map((s) => [s.start / 60, s.end / 60, s.needed])).toEqual([
       [7, 9, 2],
@@ -189,13 +245,13 @@ describe('opening and reopening shifts', () => {
   })
 
   it('starts new semesters with both shifts', () => {
-    const shifts = newSemesterFile('x').schedules.semester.shifts
+    const shifts = plainSemesterFile('x').schedules.semester.shifts
     expect(shifts.filter((s) => s.opening)).toHaveLength(5)
     expect(shifts.filter((s) => s.reopening)).toHaveLength(4)
   })
 
   it('gives a day that only opens in the evening a fixed first hour, not a morning opening', () => {
-    const hours = { ...regularHours(), tue: [{ start: t('19:00'), end: t('21:00') }] }
+    const hours = { ...plainHours(), tue: [{ start: t('19:00'), end: t('21:00') }] }
     const tue = shiftsFromHours(hours, 3, layout).filter((s) => s.day === 'tue')
     expect(tue.map((s) => [s.start / 60, s.end / 60, s.needed, Boolean(s.reopening)])).toEqual([
       [19, 20, 2, true],
@@ -204,7 +260,7 @@ describe('opening and reopening shifts', () => {
   })
 
   it('can be turned off', () => {
-    const shifts = shiftsFromHours(regularHours(), 2, { openingHours: 0, openingBaristas: 2, reopeningBaristas: 0 })
+    const shifts = shiftsFromHours(plainHours(), 2, { openingHours: 0, openingBaristas: 2, reopeningBaristas: 0 })
     expect(shifts.some((s) => s.opening || s.reopening)).toBe(false)
     expect(shifts).toHaveLength(58)
   })
@@ -227,7 +283,7 @@ describe('scheduling rules', () => {
   function tinyFile(): SemesterFile {
     const file = fileWithStaff()
     file.defaults.minHours = 0
-    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('21:00') }], tue: [{ start: t('07:00'), end: t('09:00') }] }
+    const hours = { ...plainHours(), mon: [{ start: t('07:00'), end: t('21:00') }], tue: [{ start: t('07:00'), end: t('09:00') }] }
     for (const day of ['wed', 'thu', 'fri'] as const) hours[day] = []
     file.schedules.semester.hours = hours
     file.schedules.semester.shifts = shiftsFromHours(hours, 2).map((s) => ({ ...s, needed: 0 }))
@@ -338,7 +394,7 @@ describe('scheduling rules', () => {
 
     // Nico is only free for 2 hours but needs 4: scheduled for what they can, and flagged.
     file.baristas[2].minHours = 4
-    file.schedules.semester.responses.n.available = { ...regularHours(), mon: [{ start: t('15:00'), end: t('17:00') }] }
+    file.schedules.semester.responses.n.available = { ...plainHours(), mon: [{ start: t('15:00'), end: t('17:00') }] }
     for (const day of ['tue', 'wed', 'thu', 'fri'] as const) file.schedules.semester.responses.n.available[day] = []
     assign(file, [shiftId('mon', 15), shiftId('mon', 16)], ['n', 'm'])
     const min = check(file).find((p) => p.rule === 'min-hours' && p.baristaId === 'n')

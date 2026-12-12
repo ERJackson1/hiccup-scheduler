@@ -13,21 +13,48 @@ import {
 
 const t = parseTime
 
-/** Regular hours: Mon to Thu 7 AM to 5 PM and 7 PM to 9 PM; Fri 7 AM to 5 PM; closed weekends. */
+const range = (start: string, end: string) => ({ start: t(start), end: t(end) })
+
+/**
+ * Regular hours: open 7 AM to 5 PM and, after dinner, 6:45 PM to 9 PM. Monday, Wednesday and Friday close
+ * for the 10 AM hour (9:45 to 10:50). Friday has no evening. Closed weekends.
+ */
 export function regularHours(): WeeklyHours {
-  const dayAndEvening = [
-    { start: t('07:00'), end: t('17:00') },
-    { start: t('19:00'), end: t('21:00') },
-  ]
+  const mwfDay = [range('07:00', '09:45'), range('10:50', '17:00')]
+  const ttDay = [range('07:00', '17:00')]
+  const evening = range('18:45', '21:00')
   return {
-    mon: structuredClone(dayAndEvening),
-    tue: structuredClone(dayAndEvening),
-    wed: structuredClone(dayAndEvening),
-    thu: structuredClone(dayAndEvening),
-    fri: [{ start: t('07:00'), end: t('17:00') }],
+    mon: [...mwfDay, evening].map((r) => ({ ...r })),
+    tue: [...ttDay, evening].map((r) => ({ ...r })),
+    wed: [...mwfDay, evening].map((r) => ({ ...r })),
+    thu: [...ttDay, evening].map((r) => ({ ...r })),
+    fri: mwfDay.map((r) => ({ ...r })),
     sat: [],
     sun: [],
   }
+}
+
+/**
+ * Shift times that follow class periods. Monday, Wednesday and Friday run 8:50 to 9:45 and then close
+ * until 10:50; Tuesday and Thursday run 8:50 to 9:50 and 9:50 to 10:50. Hours the shop is closed are cut
+ * out when the shifts are built (so Friday has no evening shifts).
+ */
+export function classShiftTimes(): WeeklyHours {
+  const mwf = [range('08:50', '09:45')]
+  const tt = [range('08:50', '09:50'), range('09:50', '10:50')]
+  const times = (morning: { start: number; end: number }[]) => [
+    range('07:00', '08:50'),
+    ...morning.map((r) => ({ ...r })),
+    range('10:50', '11:50'),
+    range('11:50', '12:50'),
+    range('12:50', '13:50'),
+    range('13:50', '14:50'),
+    range('14:50', '15:50'),
+    range('15:50', '17:00'),
+    range('18:45', '19:50'),
+    range('19:50', '21:00'),
+  ]
+  return { mon: times(mwf), tue: times(tt), wed: times(mwf), thu: times(tt), fri: times(mwf), sat: [], sun: [] }
 }
 
 /** Shifts are one hour long. */
@@ -63,29 +90,50 @@ export function hasExactStaff(shift: ShiftBlock): boolean {
   return Boolean(shift.opening || shift.reopening)
 }
 
+/** The evening reopening after dinner starts at or after this time. */
+const EVENING = 17 * 60
+
 /**
- * Cuts the shop's open hours into one-hour shifts.
- * With a layout, each day starts with one longer opening shift (7 to 9 AM by default), and the first
- * hour after the shop reopens (7 PM) gets its own fixed number of baristas.
- * If an opening ends off the hour, the last shift is shorter.
+ * Cuts the shop's open hours into shifts.
+ * A day with shift times gets those shifts, cut to the open hours. Any other day gets one-hour shifts.
+ * With a layout, each day's morning opening is one fixed-size opening shift (7 to 9 AM by default, or the
+ * day's first shift time), and the first shift after the evening reopening gets a fixed size too.
+ * If an opening ends off the hour, the last one-hour shift is shorter.
  */
-export function shiftsFromHours(hours: WeeklyHours, needed: number, layout?: ShiftLayout): ShiftBlock[] {
+export function shiftsFromHours(
+  hours: WeeklyHours,
+  needed: number,
+  layout?: ShiftLayout,
+  shiftTimes?: WeeklyHours,
+): ShiftBlock[] {
   const shifts: ShiftBlock[] = []
   for (const day of DAYS) {
+    const times = shiftTimes?.[day]?.length ? [...shiftTimes[day]].sort((a, b) => a.start - b.start) : undefined
     for (const [index, open] of normalizeRanges(hours[day]).entries()) {
-      let start = open.start
-      // The opening shift is the morning opening; a day that first opens later only gets the fixed first hour.
-      if (layout && index === 0 && layout.openingHours > 0 && start < 12 * 60) {
-        const end = Math.min(start + layout.openingHours * 60, open.end)
-        shifts.push({ ...makeShift(day, start, end, layout.openingBaristas), opening: true })
-        start = end
-      } else if (layout && (index > 0 || start >= 12 * 60) && layout.reopeningBaristas > 0) {
-        const end = Math.min(start + SHIFT_MINUTES, open.end)
-        shifts.push({ ...makeShift(day, start, end, layout.reopeningBaristas), reopening: true })
-        start = end
+      const pieces: { start: number; end: number }[] = []
+      if (times) {
+        for (const time of times) {
+          const start = Math.max(time.start, open.start)
+          const end = Math.min(time.end, open.end)
+          if (end > start) pieces.push({ start, end })
+        }
+      } else {
+        let start = open.start
+        if (layout && index === 0 && layout.openingHours > 0 && start < 12 * 60) {
+          const end = Math.min(start + layout.openingHours * 60, open.end)
+          pieces.push({ start, end })
+          start = end
+        }
+        for (; start < open.end; start += SHIFT_MINUTES) pieces.push({ start, end: Math.min(start + SHIFT_MINUTES, open.end) })
       }
-      for (; start < open.end; start += SHIFT_MINUTES) {
-        shifts.push(makeShift(day, start, Math.min(start + SHIFT_MINUTES, open.end), needed))
+      for (const [i, piece] of pieces.entries()) {
+        const isOpening = layout && layout.openingHours > 0 && index === 0 && i === 0 && piece.start < 12 * 60
+        // The first shift after the shop reopens in the evening (after dinner), or a day that only opens then.
+        const isReopening = layout && layout.reopeningBaristas > 0 && i === 0 && open.start >= EVENING
+        if (isOpening) shifts.push({ ...makeShift(day, piece.start, piece.end, layout.openingBaristas), opening: true })
+        else if (isReopening)
+          shifts.push({ ...makeShift(day, piece.start, piece.end, layout.reopeningBaristas), reopening: true })
+        else shifts.push(makeShift(day, piece.start, piece.end, needed))
       }
     }
   }
@@ -101,13 +149,22 @@ export function emptySchedule(
   hours: WeeklyHours,
   needed: number,
   layout?: ShiftLayout,
+  shiftTimes?: WeeklyHours,
 ): ScheduleSetup {
-  return { kind, hours, shifts: shiftsFromHours(hours, needed, layout), responses: {}, assignments: {}, lockedShifts: [] }
+  return {
+    kind,
+    hours,
+    shifts: shiftsFromHours(hours, needed, layout, shiftTimes),
+    responses: {},
+    assignments: {},
+    lockedShifts: [],
+    ...(shiftTimes ? { shiftTimes } : {}),
+  }
 }
 
 export function newSemesterFile(semesterName: string): SemesterFile {
   const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 2 }
-  // Opening is one 2-hour shift (7 to 9 AM) with exactly 2 baristas; 7 PM after dinner also has exactly 2.
+  // The opening shift (7 to 8:50 AM) has exactly 2 baristas, and so does the first shift after dinner (6:45 PM).
   const rules: SchedulingRules = {
     maxConsecutiveHours: 3,
     preferredMinConsecutiveHours: 2,
@@ -126,9 +183,9 @@ export function newSemesterFile(semesterName: string): SemesterFile {
     defaults,
     rules,
     schedules: {
-      semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift, layout),
-      // Finals hours start as a copy of the regular hours; the manager edits them.
-      finals: emptySchedule('finals', regularHours(), defaults.baristasPerShift, layout),
+      semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift, layout, classShiftTimes()),
+      // Finals starts as a copy of the regular hours and shift times; the manager edits them.
+      finals: emptySchedule('finals', regularHours(), defaults.baristasPerShift, layout, classShiftTimes()),
     },
   }
 }
