@@ -1,0 +1,418 @@
+import { useState } from 'react'
+import { AssignmentGrid } from '../components/AssignmentGrid'
+import { HoursEditor } from '../components/HoursEditor'
+import { newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import { buildRequest, parseHash, requestHash } from '../model/links'
+import { addResponse, fileName, overrideShift, parseSemesterFile, serialize } from '../model/semesterFile'
+import { formatTime12 } from '../model/time'
+import {
+  DAYS,
+  DAY_LABELS,
+  ROLES,
+  ROLE_LABELS,
+  type Barista,
+  type Role,
+  type ScheduleKind,
+  type ScheduleSetup,
+  type SemesterFile,
+  type ShiftBlock,
+} from '../model/types'
+import { downloadText } from '../storage'
+
+interface Props {
+  file: SemesterFile
+  onChange: (file: SemesterFile) => void
+}
+
+const KIND_LABELS: Record<ScheduleKind, string> = {
+  semester: 'Semester template',
+  finals: 'Finals week',
+}
+
+export function ManagerPage({ file, onChange }: Props) {
+  const [kind, setKind] = useState<ScheduleKind>('semester')
+  const [message, setMessage] = useState<string | null>(null)
+  const schedule = file.schedules[kind]
+
+  function updateSchedule(next: Partial<ScheduleSetup>) {
+    onChange({ ...file, schedules: { ...file.schedules, [kind]: { ...schedule, ...next } } })
+  }
+
+  function updateBarista(id: string, next: Partial<Barista>) {
+    onChange({ ...file, baristas: file.baristas.map((b) => (b.id === id ? { ...b, ...next } : b)) })
+  }
+
+  async function openFile(input: HTMLInputElement) {
+    const chosen = input.files?.[0]
+    input.value = ''
+    if (!chosen) return
+    try {
+      onChange(parseSemesterFile(await chosen.text()))
+      setMessage(`Opened ${chosen.name}.`)
+    } catch (error) {
+      setMessage((error as Error).message)
+    }
+  }
+
+  function importResponse(link: string) {
+    const parsed = parseHash(link)
+    if (parsed.page !== 'response') {
+      setMessage(parsed.page === 'invalid' ? parsed.reason : 'That is not a barista response link.')
+      return
+    }
+    try {
+      onChange(addResponse(file, parsed.response))
+      const name = file.baristas.find((b) => b.id === parsed.response.baristaId)?.name
+      setMessage(`Added ${name}'s availability to ${KIND_LABELS[parsed.response.kind]}.`)
+    } catch (error) {
+      setMessage((error as Error).message)
+    }
+  }
+
+  const requestLink = `${location.origin}${location.pathname}${requestHash(buildRequest(file, kind))}`
+  const responded = file.baristas.filter((b) => schedule.responses[b.id])
+  const waiting = file.baristas.filter((b) => !schedule.responses[b.id])
+
+  return (
+    <main>
+      <header>
+        <h1>Hiccup Scheduler</h1>
+        <p className="muted">Your work is kept in this browser. Save the semester file to keep it for good.</p>
+      </header>
+
+      {message && (
+        <p className="notice" role="status">
+          {message}{' '}
+          <button type="button" className="link" onClick={() => setMessage(null)}>
+            Dismiss
+          </button>
+        </p>
+      )}
+
+      <section>
+        <h2>Semester</h2>
+        <label>
+          Semester name{' '}
+          <input value={file.semesterName} onChange={(e) => onChange({ ...file, semesterName: e.target.value })} />
+        </label>
+        <div className="row">
+          <button type="button" onClick={() => downloadText(fileName(file), serialize(file))}>
+            Save semester file
+          </button>
+          <label className="button">
+            Open semester file
+            <input type="file" accept=".json,application/json" hidden onChange={(e) => openFile(e.target)} />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirmReplace()) onChange(newSemesterFile('New semester'))
+            }}
+          >
+            Start a new semester
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Baristas</h2>
+        <p className="muted">
+          Label each barista as a new hire, veteran or manager. The management team decides who is a veteran. Every
+          shift with a new hire needs a manager or veteran.
+        </p>
+        <p className="muted">
+          Default weekly hours: minimum{' '}
+          <NumberInput
+            value={file.defaults.minHours}
+            onChange={(minHours) => onChange({ ...file, defaults: { ...file.defaults, minHours: minHours ?? 0 } })}
+          />{' '}
+          maximum{' '}
+          <NumberInput
+            value={file.defaults.maxHours}
+            onChange={(maxHours) => onChange({ ...file, defaults: { ...file.defaults, maxHours: maxHours ?? 0 } })}
+          />
+        </p>
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Min hours</th>
+              <th>Max hours</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {file.baristas.map((b) => (
+              <tr key={b.id}>
+                <td>
+                  <input value={b.name} aria-label="Name" onChange={(e) => updateBarista(b.id, { name: e.target.value })} />
+                </td>
+                <td>
+                  <select value={b.role} aria-label="Role" onChange={(e) => updateBarista(b.id, { role: e.target.value as Role })}>
+                    {ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {ROLE_LABELS[r]}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>
+                  <NumberInput
+                    value={b.minHours}
+                    placeholder={String(file.defaults.minHours)}
+                    onChange={(minHours) => updateBarista(b.id, { minHours })}
+                  />
+                </td>
+                <td>
+                  <NumberInput
+                    value={b.maxHours}
+                    placeholder={String(file.defaults.maxHours)}
+                    onChange={(maxHours) => updateBarista(b.id, { maxHours })}
+                  />
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => onChange({ ...file, baristas: file.baristas.filter((x) => x.id !== b.id) })}
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button
+          type="button"
+          onClick={() =>
+            onChange({
+              ...file,
+              baristas: [...file.baristas, { id: crypto.randomUUID(), name: '', role: 'newHire' }],
+            })
+          }
+        >
+          Add barista
+        </button>
+      </section>
+
+      <nav className="tabs" aria-label="Schedule">
+        {(['semester', 'finals'] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}>
+            {KIND_LABELS[k]}
+          </button>
+        ))}
+      </nav>
+
+      <section>
+        <h2>{KIND_LABELS[kind]}: shop hours</h2>
+        {kind === 'finals' && (
+          <button
+            type="button"
+            onClick={() => updateSchedule({ hours: structuredClone(file.schedules.semester.hours) })}
+          >
+            Copy hours from the semester template
+          </button>
+        )}
+        <HoursEditor hours={schedule.hours} onChange={(hours) => updateSchedule({ hours })} />
+        <button type="button" className="link" onClick={() => updateSchedule({ hours: regularHours() })}>
+          Reset to regular hours
+        </button>
+      </section>
+
+      <section>
+        <h2>{KIND_LABELS[kind]}: shifts</h2>
+        <p className="muted">
+          Each shift is one hour. Set how many baristas each hour needs (usually 2 or 3). After changing the shop
+          hours, rebuild the shifts.
+        </p>
+        <button
+          type="button"
+          onClick={() => updateSchedule({ shifts: shiftsFromHours(schedule.hours, file.defaults.baristasPerShift) })}
+        >
+          Rebuild shifts from hours
+        </button>{' '}
+        <span className="muted">
+          Baristas per shift by default{' '}
+          <NumberInput
+            value={file.defaults.baristasPerShift}
+            onChange={(n) => onChange({ ...file, defaults: { ...file.defaults, baristasPerShift: n ?? 1 } })}
+          />
+        </span>
+        <ShiftGrid
+          shifts={schedule.shifts}
+          onChange={(shifts) => updateSchedule({ shifts })}
+        />
+      </section>
+
+      <section>
+        <h2>Scheduling rules</h2>
+        <p className="muted">These apply to both schedules. The PDF guide explains why each one exists.</p>
+        <label className="slot">
+          <input
+            type="checkbox"
+            checked={file.rules.keepHoursTogether}
+            onChange={(e) => onChange({ ...file, rules: { ...file.rules, keepHoursTogether: e.target.checked } })}
+          />
+          Keep each barista's hours on a day together instead of spread out
+        </label>
+        <br />
+        <label className="slot">
+          At most{' '}
+          <NumberInput
+            value={file.rules.maxConsecutiveHours}
+            onChange={(n) => onChange({ ...file, rules: { ...file.rules, maxConsecutiveHours: n ?? 1 } })}
+          />{' '}
+          hours in a row
+        </label>
+        <br />
+        <label className="slot">
+          <input
+            type="checkbox"
+            checked={file.rules.closersDontOpen}
+            onChange={(e) => onChange({ ...file, rules: { ...file.rules, closersDontOpen: e.target.checked } })}
+          />
+          Whoever closes one day does not open the next
+        </label>
+      </section>
+
+      <section>
+        <h2>{KIND_LABELS[kind]}: availability</h2>
+        <p>
+          Send this link to every barista. It shows them the shop hours and the roster, so add every barista above
+          before sending it.
+        </p>
+        <div className="row">
+          <input readOnly value={requestLink} aria-label="Availability link" className="wide" />
+          <CopyButton text={requestLink} />
+        </div>
+        <p>
+          When a barista sends back their response link, open it in this browser, or paste it here:
+        </p>
+        <PasteResponse onSubmit={importResponse} />
+        <p>
+          <strong>Responded ({responded.length}):</strong> {responded.map((b) => b.name).join(', ') || 'nobody yet'}
+          <br />
+          <strong>Waiting on ({waiting.length}):</strong> {waiting.map((b) => b.name).join(', ') || 'nobody'}
+        </p>
+      </section>
+
+      <section>
+        <h2>{KIND_LABELS[kind]}: schedule</h2>
+        <p className="muted">
+          Add or remove anyone by hand. A shift you change is marked "Set by hand", and automatic scheduling will
+          leave it exactly as you set it until you unlock it.
+        </p>
+        <AssignmentGrid
+          file={file}
+          kind={kind}
+          onOverride={(shiftId, people) => onChange(overrideShift(file, kind, shiftId, people))}
+        />
+      </section>
+    </main>
+  )
+}
+
+function confirmReplace(): boolean {
+  return window.confirm('Start a new semester? Save the current semester file first if you want to keep it.')
+}
+
+function NumberInput({
+  value,
+  placeholder,
+  onChange,
+}: {
+  value: number | undefined
+  placeholder?: string
+  onChange: (value: number | undefined) => void
+}) {
+  return (
+    <input
+      type="number"
+      min={0}
+      className="narrow"
+      value={value ?? ''}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+    />
+  )
+}
+
+export function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        await navigator.clipboard.writeText(text)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }}
+    >
+      {copied ? 'Copied' : 'Copy link'}
+    </button>
+  )
+}
+
+function PasteResponse({ onSubmit }: { onSubmit: (link: string) => void }) {
+  const [link, setLink] = useState('')
+  return (
+    <form
+      className="row"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSubmit(link)
+        setLink('')
+      }}
+    >
+      <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a response link" className="wide" />
+      <button type="submit" disabled={!link.trim()}>
+        Add response
+      </button>
+    </form>
+  )
+}
+
+/** Hours down the side, days across the top; each cell is one shift's headcount. */
+function ShiftGrid({ shifts, onChange }: { shifts: ShiftBlock[]; onChange: (shifts: ShiftBlock[]) => void }) {
+  const days = DAYS.filter((d) => shifts.some((s) => s.day === d))
+  const starts = [...new Set(shifts.map((s) => s.start))].sort((a, b) => a - b)
+  if (shifts.length === 0) return <p className="muted">No shifts. Add shop hours, then rebuild the shifts.</p>
+  return (
+    <table className="grid">
+      <thead>
+        <tr>
+          <th>Hour</th>
+          {days.map((d) => (
+            <th key={d}>{DAY_LABELS[d]}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {starts.map((start) => (
+          <tr key={start}>
+            <td>{formatTime12(start)}</td>
+            {days.map((day) => {
+              const shift = shifts.find((s) => s.day === day && s.start === start)
+              return (
+                <td key={day}>
+                  {shift ? (
+                    <NumberInput
+                      value={shift.needed}
+                      onChange={(needed) =>
+                        onChange(shifts.map((x) => (x.id === shift.id ? { ...x, needed: needed ?? 1 } : x)))
+                      }
+                    />
+                  ) : (
+                    <span className="muted">Closed</span>
+                  )}
+                </td>
+              )
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
