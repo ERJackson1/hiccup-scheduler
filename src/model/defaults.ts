@@ -16,26 +16,35 @@ const t = parseTime
 const range = (start: string, end: string) => ({ start: t(start), end: t(end) })
 
 /**
- * Regular hours: open 7 AM to 5 PM and, after dinner, 6:45 PM to 9 PM. Monday, Wednesday and Friday close
- * for the 10 AM hour (9:45 to 10:50). Friday has no evening. Closed weekends.
+ * Regular semester hours: open 7 AM to 5 PM and, after dinner, 7 PM to 9 PM. Monday, Wednesday and Friday
+ * close for the 10 AM hour. Friday has no evening. Closed weekends.
  */
 export function regularHours(): WeeklyHours {
-  const mwfDay = [range('07:00', '09:45'), range('10:50', '17:00')]
-  const ttDay = [range('07:00', '17:00')]
-  const evening = range('18:45', '21:00')
+  const mwf = () => [range('07:00', '10:00'), range('11:00', '17:00')]
+  const tt = () => [range('07:00', '17:00')]
+  const evening = () => range('19:00', '21:00')
   return {
-    mon: [...mwfDay, evening].map((r) => ({ ...r })),
-    tue: [...ttDay, evening].map((r) => ({ ...r })),
-    wed: [...mwfDay, evening].map((r) => ({ ...r })),
-    thu: [...ttDay, evening].map((r) => ({ ...r })),
-    fri: mwfDay.map((r) => ({ ...r })),
+    mon: [...mwf(), evening()],
+    tue: [...tt(), evening()],
+    wed: [...mwf(), evening()],
+    thu: [...tt(), evening()],
+    fri: mwf(),
     sat: [],
     sun: [],
   }
 }
 
 /**
- * Shift times that follow class periods. Monday, Wednesday and Friday run 8:50 to 9:45 and then close
+ * Finals week hours: Monday to Wednesday 7 AM to 5 PM and 7 PM to 9 PM, Thursday 7 AM to noon,
+ * closed Friday and the weekend. The manager edits them each finals week.
+ */
+export function finalsHours(): WeeklyHours {
+  const full = () => [range('07:00', '17:00'), range('19:00', '21:00')]
+  return { mon: full(), tue: full(), wed: full(), thu: [range('07:00', '12:00')], fri: [], sat: [], sun: [] }
+}
+
+/**
+ * Optional shift times that follow class periods (not used by default). Monday, Wednesday and Friday run 8:50 to 9:45 and then close
  * until 10:50; Tuesday and Thursday run 8:50 to 9:50 and 9:50 to 10:50. Hours the shop is closed are cut
  * out when the shifts are built (so Friday has no evening shifts).
  */
@@ -164,7 +173,7 @@ export function emptySchedule(
 
 export function newSemesterFile(semesterName: string): SemesterFile {
   const defaults = { minHours: 4, maxHours: 15, baristasPerShift: 2 }
-  // The opening shift (7 to 8:50 AM) has exactly 2 baristas, and so does the first shift after dinner (6:45 PM).
+  // Opening is one 2-hour shift (7 to 9 AM) with exactly 2 baristas; 7 PM after dinner also has exactly 2.
   const rules: SchedulingRules = {
     maxConsecutiveHours: 3,
     preferredMinConsecutiveHours: 2,
@@ -183,9 +192,8 @@ export function newSemesterFile(semesterName: string): SemesterFile {
     defaults,
     rules,
     schedules: {
-      semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift, layout, classShiftTimes()),
-      // Finals starts as a copy of the regular hours and shift times; the manager edits them.
-      finals: emptySchedule('finals', regularHours(), defaults.baristasPerShift, layout, classShiftTimes()),
+      semester: emptySchedule('semester', regularHours(), defaults.baristasPerShift, layout),
+      finals: emptySchedule('finals', finalsHours(), defaults.baristasPerShift, layout),
     },
   }
 }

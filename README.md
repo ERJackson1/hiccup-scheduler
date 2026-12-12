@@ -12,7 +12,7 @@ All staff data lives in semester files kept in a separate **private** repository
 
 1. The manager adds the baristas, checks the shop hours and sets how many baristas each shift needs.
 2. The manager copies the availability link and sends it to every barista.
-3. Each barista picks their name, paints the shifts they can work and their preferences, and sends back their personal response link.
+3. Each barista picks their name, paints the hours they can work and their preferences, and sends back their personal response link.
 4. The manager opens each response link (or pastes it in), and the app adds it to the semester.
 5. The manager saves the semester file and uploads it to the private `hiccup-scheduler-data` repository, never to this one.
 
@@ -20,8 +20,9 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 
 ## Scheduling rules
 
-- Shifts follow class periods (7:00–8:50, 8:50–9:45 on MWF or 8:50–9:50 and 9:50–10:50 on TTh, then hourly from 10:50; 6:45–7:50 and 7:50–9:00 PM after dinner), with 2 to 3 baristas. Shift times are editable per day.
-- The opening shift (7–8:50 AM) and the first shift after dinner (6:45 PM) always have exactly 2 baristas.
+- Shifts are one hour long with 2 to 3 baristas, except 7 to 9 AM, which is one opening shift. Shift times can be changed per day if needed.
+- The opening shift (7 to 9 AM) and the 7 PM hour after dinner always have exactly 2 baristas.
+- Semester hours: 7 AM to 5 PM (closed 10 to 11 AM Mon, Wed, Fri) and 7 to 9 PM Mon to Thu. Usual finals hours: Mon to Wed 7 AM to 5 PM and 7 to 9 PM, Thu 7 AM to noon.
 - A barista works at most 3 hours in a row, and preferably at least 2.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
