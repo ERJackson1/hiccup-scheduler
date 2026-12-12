@@ -27,7 +27,7 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 - A barista works at most 3 hours in a row, and preferably at least 2.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
-- Every shift with a new hire includes a manager or veteran.
+- Every shift with a new hire includes a manager or veteran. A plain "Barista" label is for anyone the other labels don't fit; they don't count as the experienced person for a new hire.
 - Each barista stays within their minimum and maximum weekly hours. If their availability can't cover the minimum, they are scheduled for what they can work and flagged. Finals week has no minimum.
 - "Prefer not to work with" is a preference, not a strict rule.
 

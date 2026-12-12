@@ -1,6 +1,6 @@
 import { checkSchedule, weeklyHours, type Problem } from './rules'
 import { covers, durationHours } from './time'
-import { DAYS, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
+import { DAYS, isSenior, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
 
 /**
  * The automatic scheduler.
@@ -145,7 +145,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
       while ((a[shift.id]?.length ?? 0) < shift.needed && guard++ < 20) {
         const people = a[shift.id] ?? []
         const roles = people.map((id) => input.baristas.find((b) => b.id === id)?.role)
-        const needsSenior = roles.includes('newHire') && !roles.some((r) => r === 'manager' || r === 'veteran')
+        const needsSenior = roles.includes('newHire') && !roles.some(isSenior)
         const slotsLeft = shift.needed - people.length
         const eligible = (b: Barista, allowSecondStretch: boolean) => {
           if (people.includes(b.id) || !h.canWork(b.id, shift)) return false
@@ -159,7 +159,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
           if (breaksCloserRule(input, h, a, b.id, shift)) return false
           // Keep room for a manager or veteran when a new hire is on.
           if (needsSenior && slotsLeft === 1 && b.role === 'newHire') return false
-          if (b.role === 'newHire' && slotsLeft === 1 && !roles.some((r) => r === 'manager' || r === 'veteran')) return false
+          if (b.role === 'newHire' && slotsLeft === 1 && !roles.some(isSenior)) return false
           return true
         }
         // Keeping hours together is only a preference: if nobody else can cover this hour,
@@ -178,7 +178,7 @@ function fill(input: EngineInput, h: Helpers, a: Record<string, string[]>, rand:
           if (response?.preferredTimes.includes(shift.timeOfDay)) value += 2
           if (response && people.some((p) => response.workWith.includes(p))) value += 1
           if (response && people.some((p) => response.preferNotWith.includes(p))) value -= 6
-          if (needsSenior && b.role !== 'newHire') value += 20
+          if (needsSenior && isSenior(b.role)) value += 20
           return value + rand() * 2
         })
         // Give them a stretch: this hour plus following hours that are short and that they can work.
