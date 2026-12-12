@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { checkSchedule, weeklyHours, type Problem } from '../model/rules'
 import { gridRows, shiftLabel } from '../model/gridRows'
-import { DAYS, DAY_LABELS, ROLE_LABELS, type ScheduleKind, type SemesterFile } from '../model/types'
+import { DAYS, DAY_LABELS, ROLE_LABELS, isSenior, type ScheduleKind, type SemesterFile } from '../model/types'
 import { whoIsFree } from '../model/whoIsFree'
 
 interface Props {
@@ -128,7 +128,7 @@ export function AssignmentGrid({ file, kind, onOverride }: Props) {
             Has {free.onShift.length} of {free.shift.needed}
             {free.onShift.length > 0 && `: ${free.onShift.map((b) => b.name || 'Unnamed').join(', ')}`}.
           </p>
-          {free.onShift.some((b) => b.role === 'newHire') && !free.onShift.some((b) => b.role !== 'newHire') && (
+          {free.onShift.some((b) => b.role === 'newHire') && !free.onShift.some((b) => isSenior(b.role)) && (
             <p className="free-warning">A new hire is on it with no manager or veteran.</p>
           )}
           {free.free.length === 0 ? (

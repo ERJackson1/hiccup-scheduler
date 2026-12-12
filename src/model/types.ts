@@ -15,14 +15,18 @@ export const DAY_LABELS: Record<Day, string> = {
 export const TIMES_OF_DAY = ['morning', 'afternoon', 'night'] as const
 export type TimeOfDay = (typeof TIMES_OF_DAY)[number]
 
-export const ROLES = ['manager', 'veteran', 'newHire'] as const
+export const ROLES = ['manager', 'veteran', 'barista', 'newHire'] as const
 export type Role = (typeof ROLES)[number]
 
 export const ROLE_LABELS: Record<Role, string> = {
   manager: 'Manager',
   veteran: 'Veteran',
+  barista: 'Barista',
   newHire: 'New hire',
 }
+
+/** Managers and veterans can be the experienced person a new hire works with. A plain barista can't. */
+export const isSenior = (role: Role | undefined): boolean => role === 'manager' || role === 'veteran'
 
 /** A span of time within one day, in minutes after midnight. `end` is exclusive. */
 export interface TimeRange {

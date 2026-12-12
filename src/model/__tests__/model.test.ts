@@ -424,6 +424,16 @@ describe('scheduling rules', () => {
     expect(rulesBroken(file)).not.toContain('new-hire-alone')
   })
 
+  it('does not count a plain barista as the experienced person for a new hire', () => {
+    const file = tinyFile()
+    file.baristas.push({ id: 'b', name: 'Plain Barista', role: 'barista' })
+    file.schedules.semester.responses.b = availableAllWeek('b', { available: structuredClone(file.schedules.semester.hours) })
+    assign(file, [shiftId('mon', 9)], ['n', 'b'])
+    expect(rulesBroken(file)).toContain('new-hire-alone')
+    assign(file, [shiftId('mon', 9)], ['b'])
+    expect(rulesBroken(file)).not.toContain('new-hire-alone')
+  })
+
   it('catches unavailable, understaffed and double-booked shifts', () => {
     const file = tinyFile()
     file.schedules.semester.responses.v.available.mon = [{ start: t('07:00'), end: t('08:00') }]

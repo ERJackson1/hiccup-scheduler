@@ -25,7 +25,7 @@ await page.evaluate(() => {
   const f = JSON.parse(localStorage.getItem('hiccup-scheduler/semester'))
   f.semesterName = 'Spring 2027'
   const names = ['Alex Rivera', 'Blair Chen', 'Casey Park', 'Devon Moss', 'Emery Shah', 'Finley Ortiz', 'Gray Lowe', 'Harper Kim', 'Indy Patel', 'Jules Novak', 'Kai Brooks', 'Lane Ito', 'Morgan Diaz', 'Noa Frey']
-  const roles = ['manager', 'manager', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'newHire', 'newHire', 'newHire', 'veteran', 'veteran']
+  const roles = ['manager', 'manager', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'veteran', 'newHire', 'newHire', 'newHire', 'barista', 'veteran']
   f.baristas = names.map((n, i) => ({ id: 'p' + i, name: n, role: roles[i] }))
   f.baristas[3].minHours = 6
   const times = ['morning', 'afternoon', 'night']

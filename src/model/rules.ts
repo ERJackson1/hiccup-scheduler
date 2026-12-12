@@ -1,6 +1,6 @@
 import { hasExactStaff } from './defaults'
 import { covers, durationHours } from './time'
-import { DAYS, DAY_LABELS, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
+import { DAYS, DAY_LABELS, isSenior, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
 
 /**
  * Checks a schedule against every rule and returns what is wrong.
@@ -97,7 +97,7 @@ function checkShifts(ctx: Context): Problem[] {
       }
     }
     const roles = people.map((id) => ctx.baristas.find((b) => b.id === id)?.role)
-    if (roles.includes('newHire') && !roles.some((r) => r === 'manager' || r === 'veteran')) {
+    if (roles.includes('newHire') && !roles.some(isSenior)) {
       problems.push({
         severity: 'strict',
         rule: 'new-hire-alone',
