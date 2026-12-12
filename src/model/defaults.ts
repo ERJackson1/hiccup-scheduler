@@ -100,12 +100,10 @@ export type Staffing = number | ((day: Day, start: number) => number)
 /**
  * The shop's usual staffing (from the posted schedules): 3 baristas on most hours, 2 on the
  * 4 PM hour Monday to Thursday (3 on Friday). The 7 to 9 AM opening and 7 PM shift are fixed at 2 by the rules.
- * In the semester template, Thursday 9 AM also has 2.
  */
-export function usualStaffing(kind: ScheduleKind, base = 3): Staffing {
+export function usualStaffing(_kind: ScheduleKind, base = 3): Staffing {
   return (day, start) => {
     if (start === t('16:00') && day !== 'fri') return 2
-    if (kind === 'semester' && day === 'thu' && start === t('09:00')) return 2
     return base
   }
 }

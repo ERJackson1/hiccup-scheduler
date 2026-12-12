@@ -21,7 +21,7 @@ The scheduler builds two schedules a semester: a one-week template that repeats,
 ## Scheduling rules
 
 - Shifts are one hour long, except 7 to 9 AM, which is one opening shift. Shift times can be changed per day if needed.
-- Usual staffing: 3 on most hours, 2 at 4 PM Monday to Thursday, and 2 at 9 AM Thursday in the semester template.
+- Usual staffing: 3 on most hours, and 2 at 4 PM Monday to Thursday (3 on Friday).
 - The opening shift (7 to 9 AM) and the 7 PM hour after dinner always have exactly 2 baristas.
 - Semester hours: 7 AM to 5 PM (closed 10 to 11 AM Mon, Wed, Fri) and 7 to 9 PM Mon to Thu. Usual finals hours: Mon to Wed 7 AM to 5 PM and 7 to 9 PM, Thu 7 AM to noon.
 - A barista works at most 3 hours in a row, and preferably at least 2.

@@ -221,7 +221,7 @@ describe('usual staffing from the posted schedules', () => {
     const daytime = ['11 AM:3', '12 PM:3', '1 PM:3', '2 PM:3', '3 PM:3']
     expect(needed('semester', 'mon')).toEqual(['7 AM:2', '9 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
     expect(needed('semester', 'tue')).toEqual(['7 AM:2', '9 AM:3', '10 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
-    expect(needed('semester', 'thu')).toEqual(['7 AM:2', '9 AM:2', '10 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
+    expect(needed('semester', 'thu')).toEqual(['7 AM:2', '9 AM:3', '10 AM:3', ...daytime, '4 PM:2', '7 PM:2', '8 PM:3'])
     expect(needed('semester', 'fri')).toEqual(['7 AM:2', '9 AM:3', ...daytime, '4 PM:3'])
   })
 

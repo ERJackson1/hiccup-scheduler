@@ -260,7 +260,7 @@ export function ManagerPage({ file, onChange }: Props) {
         <p className="muted">
           Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
           dinner (7 PM) also has exactly 2. Every other shift is one hour. Rebuilding fills in the usual numbers: 3 on
-          most hours, 2 at 4 PM Monday to Thursday, and 2 at 9 AM on Thursday in the semester template. Change any
+          most hours and 2 at 4 PM Monday to Thursday. Change any
           shift here. After changing the shop hours, the shift times or these rules, press Rebuild shifts.
         </p>
         <details>
