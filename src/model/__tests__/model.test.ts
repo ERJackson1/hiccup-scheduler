@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { plainHours, plainSemesterFile } from './fixtures'
-import { classShiftTimes, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
+import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
 import { checkSchedule, stretches } from '../rules'
 import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
 import { covers, formatTime12, normalizeRanges, parseTime } from '../time'
-import type { AvailabilityResponse, SemesterFile } from '../types'
+import type { AvailabilityResponse, SemesterFile, ShiftBlock } from '../types'
 
 const t = parseTime
 
@@ -73,22 +73,58 @@ describe('time helpers', () => {
 })
 
 describe('default shop hours and shifts', () => {
-  it('matches the regular week: MWF close for the 10 AM hour, dinner reopens at 6:45, no Friday evening', () => {
+  it('matches the regular week: MWF close for the 10 AM hour, 7 to 9 PM after dinner, no Friday evening', () => {
     const hours = regularHours()
     expect(hours.mon).toEqual([
-      { start: t('07:00'), end: t('09:45') },
-      { start: t('10:50'), end: t('17:00') },
-      { start: t('18:45'), end: t('21:00') },
+      { start: t('07:00'), end: t('10:00') },
+      { start: t('11:00'), end: t('17:00') },
+      { start: t('19:00'), end: t('21:00') },
     ])
     expect(hours.tue).toEqual([
       { start: t('07:00'), end: t('17:00') },
-      { start: t('18:45'), end: t('21:00') },
+      { start: t('19:00'), end: t('21:00') },
     ])
+    expect(hours.wed).toEqual(hours.mon)
+    expect(hours.thu).toEqual(hours.tue)
     expect(hours.fri).toEqual([
-      { start: t('07:00'), end: t('09:45') },
-      { start: t('10:50'), end: t('17:00') },
+      { start: t('07:00'), end: t('10:00') },
+      { start: t('11:00'), end: t('17:00') },
     ])
     expect(hours.sat).toEqual([])
+  })
+
+  it('starts finals with the usual finals week: Mon to Wed like the semester, Thursday until noon', () => {
+    const hours = finalsHours()
+    expect(hours.mon).toEqual([
+      { start: t('07:00'), end: t('17:00') },
+      { start: t('19:00'), end: t('21:00') },
+    ])
+    expect(hours.thu).toEqual([{ start: t('07:00'), end: t('12:00') }])
+    expect(hours.fri).toEqual([])
+  })
+
+  it('gives a new semester a 7 to 9 AM opening, hourly shifts and a 7 PM shift of 2', () => {
+    const file = newSemesterFile('x')
+    const label = (s: ShiftBlock) => `${formatTime12(s.start)}-${formatTime12(s.end)}${s.opening ? ' opening' : ''}${s.reopening ? ' dinner' : ''}`
+    expect(file.schedules.semester.shifts.filter((s) => s.day === 'mon').map(label)).toEqual([
+      '7 AM-9 AM opening',
+      '9 AM-10 AM',
+      '11 AM-12 PM',
+      '12 PM-1 PM',
+      '1 PM-2 PM',
+      '2 PM-3 PM',
+      '3 PM-4 PM',
+      '4 PM-5 PM',
+      '7 PM-8 PM dinner',
+      '8 PM-9 PM',
+    ])
+    expect(file.schedules.finals.shifts.filter((s) => s.day === 'thu').map(label)).toEqual([
+      '7 AM-9 AM opening',
+      '9 AM-10 AM',
+      '10 AM-11 AM',
+      '11 AM-12 PM',
+    ])
+    expect(file.schedules.finals.shifts.some((s) => s.day === 'fri')).toBe(false)
   })
 
   it('cuts open hours into one-hour shifts', () => {
@@ -177,11 +213,17 @@ describe('semester file', () => {
   })
 })
 
-describe('class-period shift times', () => {
+describe('class-period shift times (optional)', () => {
   const layout = layoutFrom(newSemesterFile('x').rules)
+  /** Hours with the class-period closures: MWF closed 9:45 to 10:50, dinner reopening at 6:45. */
+  const classHours = () => {
+    const mwf = [{ start: t('07:00'), end: t('09:45') }, { start: t('10:50'), end: t('17:00') }]
+    const evening = { start: t('18:45'), end: t('21:00') }
+    return { mon: [...mwf, evening], tue: [{ start: t('07:00'), end: t('17:00') }, evening], wed: [...mwf, evening], thu: [{ start: t('07:00'), end: t('17:00') }, evening], fri: mwf, sat: [], sun: [] }
+  }
   const ranges = (day: string) =>
-    newSemesterFile('x')
-      .schedules.semester.shifts.filter((s) => s.day === day)
+    shiftsFromHours(classHours(), 2, layout, classShiftTimes())
+      .filter((s) => s.day === day)
       .map((s) => `${formatTime12(s.start)}-${formatTime12(s.end)}${s.opening ? ' opening' : ''}${s.reopening ? ' dinner' : ''}`)
 
   it('gives Monday, Wednesday and Friday their periods, closed for the 10 AM hour', () => {
@@ -207,7 +249,7 @@ describe('class-period shift times', () => {
   })
 
   it('cuts shift times to the shop hours', () => {
-    const hours = { ...regularHours(), mon: [{ start: t('07:00'), end: t('12:00') }] }
+    const hours = { ...classHours(), mon: [{ start: t('07:00'), end: t('12:00') }] }
     const mon = shiftsFromHours(hours, 2, layout, classShiftTimes()).filter((s) => s.day === 'mon')
     expect(mon.map((s) => [formatTime12(s.start), formatTime12(s.end)])).toEqual([
       ['7 AM', '8:50 AM'],
@@ -219,8 +261,10 @@ describe('class-period shift times', () => {
 
   it('sends the shift times with the availability link so baristas paint whole shifts', () => {
     const file = newSemesterFile('x')
+    expect(buildRequest(file, 'semester').shiftTimes).toBeUndefined()
+    file.schedules.semester.shiftTimes = classShiftTimes()
     const parsed = parseHash(requestHash(buildRequest(file, 'semester')))
-    expect(parsed.page === 'availability' && parsed.request.shiftTimes).toEqual(file.schedules.semester.shiftTimes)
+    expect(parsed.page === 'availability' && parsed.request.shiftTimes).toEqual(classShiftTimes())
   })
 })
 

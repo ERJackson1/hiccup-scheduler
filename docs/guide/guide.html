@@ -94,15 +94,17 @@ dl dd { margin: 0 0 4px 16px; }
 <h2>2. The Hiccup scheduling philosophy</h2>
 <p>The Hiccup is staffed by students, so the schedule has to fit around classes. These rules are what make a Hiccup schedule work. The app follows them automatically, but you should understand them so you can judge the result and make good changes by hand.</p>
 
-<h3>Shifts follow class periods, with 2 or 3 baristas</h3>
-<p>Shifts line up with class periods, so each barista can give exactly the periods they have free instead of losing a whole shift to one lecture. Two or three people per shift is enough to run the bar and handle a rush.</p>
+<h3>Shifts are one hour long, with 2 or 3 baristas</h3>
+<p>Classes start and end at different times every day. One-hour shifts let each barista give exactly the hours they have free between classes, instead of the shop losing someone because a long shift overlaps a lecture. Two or three people per hour is enough to run the bar and handle a rush.</p>
 <table>
-<tr><th>Monday, Wednesday, Friday</th><th>Tuesday, Thursday</th></tr>
-<tr><td>7:00 to 8:50 AM (opening)<br>8:50 to 9:45 AM<br><em>Closed 9:45 to 10:50 AM</em></td><td>7:00 to 8:50 AM (opening)<br>8:50 to 9:50 AM<br>9:50 to 10:50 AM</td></tr>
-<tr><td colspan="2">Then 10:50 to 11:50, 11:50 to 12:50, 12:50 to 1:50, 1:50 to 2:50, 2:50 to 3:50 and 3:50 to 5:00 PM. Closed for dinner. Then 6:45 to 7:50 PM (after dinner) and 7:50 to 9:00 PM, Monday to Thursday only.</td></tr>
+<tr><th></th><th>Semester template</th><th>Finals week (usual)</th></tr>
+<tr><td>Monday, Wednesday</td><td>7 AM to 5 PM, closed 10 to 11 AM; 7 to 9 PM</td><td>7 AM to 5 PM; 7 to 9 PM</td></tr>
+<tr><td>Tuesday</td><td>7 AM to 5 PM; 7 to 9 PM</td><td>7 AM to 5 PM; 7 to 9 PM</td></tr>
+<tr><td>Thursday</td><td>7 AM to 5 PM; 7 to 9 PM</td><td>7 AM to noon</td></tr>
+<tr><td>Friday</td><td>7 AM to 5 PM, closed 10 to 11 AM</td><td>Closed</td></tr>
 </table>
-<h3>Two fixed shifts: the opening and the first shift after dinner</h3>
-<p><strong>The opening shift (7 to 8:50 AM) always has exactly 2 baristas.</strong> The same two people set up the bar and stay through the first rush, so setup is never handed over half done. <strong>The first shift after dinner (6:45 to 7:50 PM) also always has exactly 2.</strong> Every other shift can have 2 or 3. Shift lengths count toward the 3-hours-in-a-row limit, so an opener can also work 8:50 to 9:45 (2 hours 45 minutes) but not a third shift straight after.</p>
+<h3>Two fixed shifts: the 7 AM opening and the 7 PM shift after dinner</h3>
+<p><strong>7 to 9 AM is one opening shift</strong>, not two hours. The same two people set up the bar and stay through the first rush, so setup is never handed over half done. <strong>The opening shift always has exactly 2 baristas.</strong> The <strong>7 PM hour</strong>, when the shop reopens after dinner, also always has <strong>exactly 2 baristas</strong>. Every other hour can have 2 or 3. The opening counts as 2 hours toward the 3-hours-in-a-row limit, so an opener works at most one more hour straight after it.</p>
 
 <h3>Keep each person's hours together, in blocks of 2 to 3 hours</h3>
 <p>Because shifts are short, it is easy to end up with a schedule where someone works 8 AM, leaves, comes back at 11 AM, leaves again and returns at 3 PM. That wastes their day and means more handovers behind the bar. Aim for each person to work <strong>one block of 2 to 3 hours</strong> on a day. If someone needs more hours, give them a second block after a real break (for example, a morning block and an evening block), not scattered single hours.</p>
@@ -174,10 +176,10 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Check the numbers match the philosophy in section 2. They are saved in the semester file.</p>
 <img src="img/rules.png" style="max-width:55%">
 <h3>Shop hours</h3>
-<p>Regular hours are filled in for you: 7 AM to 5 PM, closed 9:45 to 10:50 AM on Monday, Wednesday and Friday, and 6:45 to 9 PM after dinner Monday to Thursday. Closed weekends. Change any time, remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours</em> puts the defaults back.</p>
+<p>Regular hours are filled in for you, as in the table in section 2: the semester template gets the semester hours and finals week gets the usual finals hours. Change them any time. Change any time, remove an opening with <em>Remove</em>, or add one with <em>Add hours</em>. <em>Reset to regular hours</em> puts the defaults back.</p>
 <img src="img/hours.png" style="max-width:62%">
 <h3>Shifts</h3>
-<p>The shifts follow the class periods in section 2, cut to the shop hours. The opening shift and the first shift after dinner show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. Set how many baristas every other shift needs. To change the periods themselves, open <em>Change the shift times</em>: each day has its own list. After changing shop hours, shift times or those rules, press <em>Rebuild shifts</em>.</p>
+<p>Each day starts with the 7 to 9 AM opening shift and every other open hour is one shift. The opening shift and the 7 PM hour show their fixed number (2) and can't be changed here; change them under <em>Scheduling rules</em> if the shop ever decides differently. Set how many baristas every other hour needs. If the shop ever wants shifts that don't start on the hour, open <em>Change the shift times</em> and set each day's times. After changing shop hours, shift times or those rules, press <em>Rebuild shifts</em>.</p>
 <img src="img/shifts.png" style="max-width:62%">
 </section>
 
@@ -189,7 +191,7 @@ dl dd { margin: 0 0 4px 16px; }
 <p>Each barista opens the link on their phone or computer and:</p>
 <ol>
   <li>Picks their name.</li>
-  <li><strong>Paints</strong> the shifts they can work: press and drag down the calendar. Starting on a filled shift erases. A tap switches one shift.</li>
+  <li><strong>Paints</strong> the hours they can work: press and drag down the calendar. Starting on a filled hour erases. A tap switches one hour.</li>
   <li>Ticks the times of day they prefer, and who they like working with.</li>
   <li>Presses <em>Get my response link</em> and sends that link back to you.</li>
 </ol>
@@ -355,10 +357,10 @@ dl dd { margin: 0 0 4px 16px; }
   <dt>Response link</dt><dd>The personal link a barista sends back with their painted hours and preferences.</dd>
   <dt>Semester template</dt><dd>One week of shifts that repeats all semester.</dd>
   <dt>Finals-week schedule</dt><dd>A separate one-off schedule for finals, with its own hours.</dd>
-  <dt>Shift</dt><dd>One class period of the shop being open, with a set number of baristas.</dd>
-  <dt>Opening shift</dt><dd>7 to 8:50 AM, always exactly 2 baristas.</dd>
-  <dt>After-dinner shift</dt><dd>6:45 to 7:50 PM, the first shift after the dinner break, always exactly 2 baristas.</dd>
-  <dt>Shift times</dt><dd>The class-period start and end of each shift, set per day.</dd>
+  <dt>Shift</dt><dd>One hour of the shop being open, with a set number of baristas. The opening shift is the exception.</dd>
+  <dt>Opening shift</dt><dd>7 to 9 AM as one 2-hour shift, always exactly 2 baristas.</dd>
+  <dt>After-dinner shift</dt><dd>The 7 PM hour after the dinner break, always exactly 2 baristas.</dd>
+  <dt>Shift times</dt><dd>Optional start and end times for each day's shifts, if the shop ever moves away from one-hour shifts.</dd>
   <dt>Block (or stretch)</dt><dd>Hours one barista works back to back on a day.</dd>
   <dt>Opener, closer</dt><dd>Whoever works the opening shift of a day, or the last hour of a day.</dd>
   <dt>Label</dt><dd>New hire, veteran or manager. Used for scheduling only, never shown on the posted schedule.</dd>

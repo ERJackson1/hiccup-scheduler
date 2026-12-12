@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AssignmentGrid } from '../components/AssignmentGrid'
 import { generateSchedule } from '../model/engine'
 import { HoursEditor } from '../components/HoursEditor'
-import { classShiftTimes, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
+import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours } from '../model/defaults'
 import { gridRows, shiftLabel } from '../model/gridRows'
 import { buildRequest, parseHash, requestHash } from '../model/links'
 import { looksLikeOldScheduler, importOldScheduler } from '../model/importOld'
@@ -233,18 +233,18 @@ export function ManagerPage({ file, onChange }: Props) {
           </button>
         )}
         <HoursEditor hours={schedule.hours} onChange={(hours) => updateSchedule({ hours })} />
-        <button type="button" className="link" onClick={() => updateSchedule({ hours: regularHours() })}>
-          Reset to regular hours
+        <button type="button" className="link" onClick={() => updateSchedule({ hours: kind === 'finals' ? finalsHours() : regularHours() })}
+        >
+          {kind === 'finals' ? 'Reset to usual finals hours' : 'Reset to regular hours'}
         </button>
       </section>
 
       <section>
         <h2>{KIND_LABELS[kind]}: shifts</h2>
         <p className="muted">
-          Shifts follow class periods: 7 to 8:50 AM, then 8:50 to 9:45 AM on Monday, Wednesday and Friday (closed
-          until 10:50) or 8:50 to 9:50 and 9:50 to 10:50 AM on Tuesday and Thursday, then hourly from 10:50. After
-          dinner, shifts run 6:45 to 7:50 PM and 7:50 to 9 PM. The opening shift and the first shift after dinner
-          always have exactly 2 baristas; set how many every other shift needs (usually 2 or 3).
+          Each day opens with one 2-hour opening shift (7 to 9 AM) with exactly 2 baristas, and the first hour after
+          dinner (7 PM) also has exactly 2. Every other shift is one hour: set how many baristas each needs (usually 2
+          or 3). After changing the shop hours, the shift times or these rules, press Rebuild shifts.
         </p>
         <details>
           <summary>Change the shift times</summary>
@@ -264,7 +264,7 @@ export function ManagerPage({ file, onChange }: Props) {
             <p>This schedule uses plain one-hour shifts.</p>
           )}
           <button type="button" className="link" onClick={() => updateSchedule({ shiftTimes: classShiftTimes() })}>
-            Use the class-period times
+            Use class-period shift times
           </button>{' '}
           {schedule.shiftTimes && (
             <button type="button" className="link" onClick={() => updateSchedule({ shiftTimes: undefined })}>
@@ -354,7 +354,7 @@ export function ManagerPage({ file, onChange }: Props) {
         </label>
         <br />
         <label className="slot">
-          After dinner (6:45 PM), the first shift has exactly{' '}
+          After dinner (7 PM), the first shift has exactly{' '}
           <NumberInput
             value={file.rules.reopeningShiftBaristas ?? 2}
             onChange={(n) => onChange({ ...file, rules: { ...file.rules, reopeningShiftBaristas: n ?? 0 } })}
