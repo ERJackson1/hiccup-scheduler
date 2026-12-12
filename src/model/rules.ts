@@ -1,5 +1,5 @@
 import { hasExactStaff } from './defaults'
-import { covers, durationHours } from './time'
+import { covers, durationHours, formatTime12 } from './time'
 import { DAYS, DAY_LABELS, isSenior, type Barista, type Day, type SchedulingRules, type ScheduleSetup, type ShiftBlock } from './types'
 
 /**
@@ -51,9 +51,7 @@ export function checkSchedule(ctx: Context): Problem[] {
 const nameOf = (ctx: Context, id: string) => ctx.baristas.find((b) => b.id === id)?.name ?? 'Unknown barista'
 
 function label(shift: ShiftBlock): string {
-  const h = Math.floor(shift.start / 60)
-  const hour = h % 12 === 0 ? 12 : h % 12
-  return `${DAY_LABELS[shift.day]} ${hour} ${h < 12 ? 'AM' : 'PM'}`
+  return `${DAY_LABELS[shift.day]} ${formatTime12(shift.start)}`
 }
 
 function assigned(ctx: Context, shift: ShiftBlock): string[] {
@@ -129,13 +127,42 @@ export function weeklyHours(schedule: ScheduleSetup, baristaId: string): number 
     .reduce((sum, s) => sum + durationHours(s), 0)
 }
 
-/** Hours a barista could work at most this week, given their availability. */
-export function availableHours(schedule: ScheduleSetup, baristaId: string): number {
+/**
+ * The most hours a barista could be scheduled this week: shifts their availability covers, never more than
+ * `maxConsecutiveHours` back to back, and no more than their maximum. Shown when a minimum can't be met.
+ */
+export function reachableHours(
+  schedule: ScheduleSetup,
+  baristaId: string,
+  rules: Pick<SchedulingRules, 'maxConsecutiveHours'>,
+  maxHours = Infinity,
+): number {
   const response = schedule.responses[baristaId]
   if (!response) return 0
-  return schedule.shifts
-    .filter((s) => covers(response.available[s.day] ?? [], s))
-    .reduce((sum, s) => sum + durationHours(s), 0)
+  const limit = rules.maxConsecutiveHours * 60
+  let total = 0
+  for (const day of DAYS) {
+    const shifts = schedule.shifts.filter((s) => s.day === day).sort((a, b) => a.start - b.start)
+    // Best total so far for each length (in minutes) of the run that ends at the previous shift.
+    let best = new Map<number, number>([[0, 0]])
+    let prev: ShiftBlock | undefined
+    for (const shift of shifts) {
+      const next = new Map<number, number>()
+      const keep = (run: number, minutes: number) => next.set(run, Math.max(next.get(run) ?? -1, minutes))
+      const touching = prev !== undefined && prev.end === shift.start
+      const length = shift.end - shift.start
+      const free = covers(response.available[shift.day] ?? [], shift)
+      for (const [run, minutes] of best) {
+        keep(0, minutes)
+        const longer = (touching ? run : 0) + length
+        if (free && longer <= limit) keep(longer, minutes + length)
+      }
+      best = next
+      prev = shift
+    }
+    total += Math.max(...best.values()) / 60
+  }
+  return Math.min(total, maxHours)
 }
 
 function checkHoursLimits(ctx: Context): Problem[] {
@@ -150,10 +177,15 @@ function checkHoursLimits(ctx: Context): Problem[] {
     // Finals week has no minimum hours requirement.
     if (ctx.schedule.kind !== 'finals' && hours < min) {
       // Shop rule: if availability can't cover the minimum, schedule what they can and flag it.
-      const possible = availableHours(ctx.schedule, b.id)
+      const possible = reachableHours(ctx.schedule, b.id, ctx.rules, max)
       problems.push(
         possible < min
-          ? { severity: 'flag', rule: 'min-hours', baristaId: b.id, message: `${b.name} is only available for ${possible} hours, under their minimum of ${min}.` }
+          ? {
+              severity: 'flag',
+              rule: 'min-hours',
+              baristaId: b.id,
+              message: `${b.name} can work at most ${Math.round(possible * 10) / 10} hours with their availability and the shop rules, under their minimum of ${min}. They have ${hours}.`,
+            }
           : { severity: 'strict', rule: 'min-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, under their minimum of ${min}.` },
       )
     }

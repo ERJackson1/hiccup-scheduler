@@ -4,10 +4,10 @@ import { classShiftTimes, regularHours } from '../defaults'
 import { hoursToSlots, openSlots, slotKey, slotsToHours } from '../availability'
 
 describe('painted availability', () => {
-  it('offers one slot per open hour', () => {
+  it('offers one slot per shift, with the 7 to 9 AM opening as one slot', () => {
     const slots = openSlots(plainHours())
-    expect(slots.mon).toHaveLength(12)
-    expect(slots.fri).toHaveLength(10)
+    expect(slots.mon).toEqual([420, 540, 600, 660, 720, 780, 840, 900, 960, 1140, 1200])
+    expect(slots.fri).toHaveLength(9)
     expect(slots.sat).toEqual([])
   })
 
@@ -18,7 +18,7 @@ describe('painted availability', () => {
       { start: 900, end: 1020 },
       { start: 1140, end: 1200 },
     ])
-    expect(hours.tue).toEqual([{ start: 420, end: 480 }])
+    expect(hours.tue).toEqual([{ start: 420, end: 540 }])
     expect(hours.wed).toEqual([])
   })
 
@@ -29,7 +29,7 @@ describe('painted availability', () => {
   })
 
   it('turns saved availability back into the same painted slots', () => {
-    const painted = new Set([slotKey('mon', 420), slotKey('mon', 480), slotKey('thu', 1200)])
+    const painted = new Set([slotKey('mon', 420), slotKey('mon', 540), slotKey('thu', 1200)])
     expect(hoursToSlots(slotsToHours(painted, plainHours()), plainHours())).toEqual(painted)
   })
 

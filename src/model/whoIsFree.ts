@@ -42,6 +42,10 @@ function warningFor(p: Problem, maxInARow: number): string | null {
       return 'Would close one day and open the next'
     case 'hours-spread-out':
       return 'Would split their day into separate stretches'
+    case 'overstaffed':
+      return 'This shift always has exactly its number, and it is full'
+    case 'new-hire-alone':
+      return 'A new hire with no manager or veteran on'
     default:
       return null
   }
@@ -83,8 +87,10 @@ export function whoIsFree(file: SemesterFile, kind: ScheduleKind, shiftId: strin
 
     // Try them on the shift and see what changes for them.
     const trial = { ...schedule, assignments: { ...schedule.assignments, [shift.id]: [...people, b.id] } }
-    const after = checkSchedule({ ...ctx, schedule: trial }).filter((p) => p.baristaId === b.id)
-    const old = new Set(before.filter((p) => p.baristaId === b.id).map(key))
+    // What changes for them, and for this shift (such as a third person on the opening).
+    const concerns = (p: Problem) => p.baristaId === b.id || (p.shiftId === shift.id && p.baristaId === undefined)
+    const after = checkSchedule({ ...ctx, schedule: trial }).filter(concerns)
+    const old = new Set(before.filter(concerns).map(key))
     const added = after.filter((p) => !old.has(key(p)))
     const wording = (severity: Problem['severity']) => [
       ...new Set(added.filter((p) => p.severity === severity).flatMap((p) => warningFor(p, SHOP_RULES.maxConsecutiveHours) ?? [])),

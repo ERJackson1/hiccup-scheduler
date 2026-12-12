@@ -1,9 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { plainHours, plainSemesterFile } from './fixtures'
-import { classShiftTimes, finalsHours, layoutFrom, newSemesterFile, regularHours, shiftsFromHours, SHOP_RULES } from '../defaults'
+import { classShiftTimes, finalsHours, layoutFrom, makeShift, newSemesterFile, rebuildShifts, regularHours, shiftsFromHours, SHOP_RULES } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
-import { checkSchedule, stretches } from '../rules'
-import { addResponse, overrideShift, parseSemesterFile, serialize } from '../semesterFile'
+import { checkSchedule, reachableHours, stretches } from '../rules'
+import {
+  addResponse,
+  nextSemester,
+  overrideShift,
+  parseSemesterFile,
+  removeBarista,
+  serialize,
+  suggestedSemesterName,
+} from '../semesterFile'
+import { whoIsFree } from '../whoIsFree'
 import { covers, formatTime12, normalizeRanges, parseTime } from '../time'
 import type { AvailabilityResponse, SemesterFile, ShiftBlock } from '../types'
 
@@ -218,7 +227,7 @@ describe('semester file', () => {
   })
 
   it('refuses a response from someone not on the roster', () => {
-    expect(() => addResponse(fileWithStaff(), availableAllWeek('stranger'))).toThrow(/not on the roster/)
+    expect(() => addResponse(fileWithStaff(), availableAllWeek('stranger'))).toThrow(/isn't on the roster here/)
   })
 })
 
@@ -486,5 +495,115 @@ describe('scheduling rules', () => {
     assign(file, [shiftId('mon', 15), shiftId('mon', 16)], ['n', 'm'])
     const min = check(file).find((p) => p.rule === 'min-hours' && p.baristaId === 'n')
     expect(min?.severity).toBe('flag')
+  })
+})
+
+describe('review fixes', () => {
+  const response = (id: string, extra: Partial<AvailabilityResponse> = {}): AvailabilityResponse => ({
+    baristaId: id,
+    kind: 'semester',
+    available: { ...plainHours() },
+    preferredTimes: [],
+    workWith: [],
+    preferNotWith: [],
+    submittedAt: '2027-01-10T00:00:00.000Z',
+    ...extra,
+  })
+  const withRoster = () => {
+    const file = plainSemesterFile('Spring 2027')
+    file.baristas = [
+      { id: 'a', name: 'Ana', role: 'veteran' },
+      { id: 'b', name: 'Bo', role: 'newHire' },
+    ]
+    return file
+  }
+
+  it('starts the next semester with the same roster and nothing else left over', () => {
+    let file = withRoster()
+    file = addResponse(file, response('a', { cycle: file.cycle }))
+    file = overrideShift(file, 'semester', 'mon-540-600', ['a'])
+    const next = nextSemester(file, 'Fall 2027')
+    expect(next.baristas).toEqual(file.baristas)
+    expect(next.semesterName).toBe('Fall 2027')
+    expect(next.schedules.semester.responses).toEqual({})
+    expect(next.schedules.semester.assignments).toEqual({})
+    expect(next.schedules.semester.lockedShifts).toEqual([])
+    expect(next.schedules.semester.hours).toEqual(file.schedules.semester.hours)
+    expect(next.cycle).not.toBe(file.cycle)
+  })
+
+  it("refuses a response to an earlier semester's link, but takes links made before cycles existed", () => {
+    const file = withRoster()
+    const old = nextSemester(file, 'Old')
+    expect(() => addResponse(file, response('a', { cycle: old.cycle }))).toThrow(/earlier semester/)
+    expect(addResponse(file, response('a')).schedules.semester.responses.a).toBeDefined()
+    expect(parseHash(requestHash(buildRequest(file, 'semester'))).page).toBe('availability')
+  })
+
+  it('removes a barista from the roster, both schedules and others’ choices', () => {
+    let file = withRoster()
+    file = addResponse(file, response('a', { workWith: ['b'] }))
+    file = addResponse(file, response('b'))
+    file = overrideShift(file, 'semester', 'mon-540-600', ['a', 'b'])
+    const after = removeBarista(file, 'b')
+    expect(after.baristas.map((b) => b.id)).toEqual(['a'])
+    expect(after.schedules.semester.assignments['mon-540-600']).toEqual(['a'])
+    expect(after.schedules.semester.responses.b).toBeUndefined()
+    expect(after.schedules.semester.responses.a.workWith).toEqual([])
+  })
+
+  it('remembers who was taken off a hand-set shift, and forgets when they are put back or it is unlocked', () => {
+    let file = withRoster()
+    file.schedules.semester.assignments['mon-540-600'] = ['a', 'b']
+    file = overrideShift(file, 'semester', 'mon-540-600', ['a'])
+    expect(file.schedules.semester.removedByHand?.['mon-540-600']).toEqual(['b'])
+    file = overrideShift(file, 'semester', 'mon-540-600', ['a', 'b'])
+    expect(file.schedules.semester.removedByHand?.['mon-540-600']).toBeUndefined()
+    file = overrideShift(file, 'semester', 'mon-540-600', ['a'])
+    file = overrideShift(file, 'semester', 'mon-540-600', null)
+    expect(file.schedules.semester.removedByHand?.['mon-540-600']).toBeUndefined()
+  })
+
+  it('gives a file saved with older shifts the current shifts when opened, keeping staffing changes', () => {
+    const file = withRoster()
+    const schedule = file.schedules.semester
+    // An older app saved 7 and 8 AM as separate one-hour shifts, and the manager set 10 AM Tuesday to 4.
+    schedule.shifts = [
+      makeShift('mon', 420, 480, 3),
+      makeShift('mon', 480, 540, 3),
+      ...schedule.shifts.filter((s) => !(s.day === 'mon' && s.start === 420)).map((s) => (s.id === 'tue-600-660' ? { ...s, needed: 4 } : s)),
+    ]
+    const opened = parseSemesterFile(serialize(file))
+    const mon = opened.schedules.semester.shifts.filter((s) => s.day === 'mon')
+    expect(mon[0]).toMatchObject({ start: 420, end: 540, opening: true, needed: 2 })
+    expect(opened.schedules.semester.shifts.find((s) => s.id === 'tue-600-660')?.needed).toBe(4)
+  })
+
+  it('flags a minimum the shop rules make impossible, instead of calling it a must-fix', () => {
+    const file = withRoster()
+    file.defaults.minHours = 6
+    // Ana can only work Monday 7 AM to 2 PM with a closed hour at 10: at most 4 hours with 2 in a row.
+    file.schedules.semester.hours = { ...plainHours(), mon: [{ start: 420, end: 600 }, { start: 660, end: 1020 }] }
+    file.schedules.semester.shifts = rebuildShifts(file.schedules.semester, 3)
+    const available = { mon: [{ start: 420, end: 600 }, { start: 660, end: 840 }], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] }
+    file.schedules.semester.responses.a = response('a', { available })
+    expect(reachableHours(file.schedules.semester, 'a', file.rules)).toBe(4)
+    const minimum = checkSchedule({ ...file, schedule: file.schedules.semester }).find((p) => p.rule === 'min-hours' && p.baristaId === 'a')
+    expect(minimum?.severity).toBe('flag')
+  })
+
+  it('warns in Who’s free before a third person goes on the opening', () => {
+    let file = withRoster()
+    file.baristas.push({ id: 'c', name: 'Cy', role: 'veteran' })
+    for (const id of ['a', 'b', 'c']) file = addResponse(file, response(id))
+    file = overrideShift(file, 'semester', 'mon-420-540', ['a', 'c'])
+    const free = whoIsFree(file, 'semester', 'mon-420-540')
+    expect(free?.free.find((f) => f.barista.id === 'b')?.warnings.join(' ')).toMatch(/full/)
+  })
+
+  it('suggests the next semester’s name from the date', () => {
+    expect(suggestedSemesterName(new Date(2026, 11, 12))).toBe('Spring 2027')
+    expect(suggestedSemesterName(new Date(2027, 0, 5))).toBe('Spring 2027')
+    expect(suggestedSemesterName(new Date(2027, 7, 3))).toBe('Fall 2027')
   })
 })

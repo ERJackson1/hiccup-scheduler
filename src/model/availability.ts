@@ -1,37 +1,21 @@
-import { normalizeRanges } from './time'
+import { layoutFrom, SHOP_RULES, shiftsFromHours } from './defaults'
 import { DAYS, type Day, type TimeRange, type WeeklyHours } from './types'
 
-/** Availability is painted in hour-long slots inside the shop's open hours. */
-export const SLOT_MINUTES = 60
-
+/**
+ * Availability is painted in the schedule's own shifts: one-hour slots, the 7 to 9 AM opening as one
+ * slot (it is one shift), and the shift times when the schedule uses them. So whatever a barista paints
+ * is something they can actually be scheduled for.
+ */
 export type SlotKey = `${Day}-${number}`
 
 export const slotKey = (day: Day, start: number): SlotKey => `${day}-${start}`
 
-/**
- * Every paintable slot for each day. With shift times, the slots are the shifts (cut to the open hours),
- * so a barista paints whole shifts; otherwise they are hour-long pieces of the open hours.
- */
+/** Every paintable slot for each day: the shifts the open hours are cut into. */
 export function slotRanges(hours: WeeklyHours, shiftTimes?: WeeklyHours): Record<Day, TimeRange[]> {
-  const slots = {} as Record<Day, TimeRange[]>
-  for (const day of DAYS) {
-    slots[day] = []
-    const times = shiftTimes?.[day]?.length ? [...shiftTimes[day]].sort((a, b) => a.start - b.start) : undefined
-    for (const open of normalizeRanges(hours[day] ?? [])) {
-      if (times) {
-        for (const time of times) {
-          const start = Math.max(time.start, open.start)
-          const end = Math.min(time.end, open.end)
-          if (end > start) slots[day].push({ start, end })
-        }
-      } else {
-        for (let start = open.start; start < open.end; start += SLOT_MINUTES) {
-          slots[day].push({ start, end: Math.min(start + SLOT_MINUTES, open.end) })
-        }
-      }
-    }
-  }
-  return slots
+  const shifts = shiftsFromHours(hours, 1, layoutFrom(SHOP_RULES), shiftTimes)
+  return Object.fromEntries(
+    DAYS.map((day) => [day, shifts.filter((s) => s.day === day).map(({ start, end }) => ({ start, end }))]),
+  ) as Record<Day, TimeRange[]>
 }
 
 /** The start of every slot the shop is open, for each day. */

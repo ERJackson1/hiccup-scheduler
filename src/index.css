@@ -151,6 +151,7 @@ details summary { cursor: pointer; color: var(--aubergine); font-weight: 600; }
   background: repeating-linear-gradient(45deg, var(--lavender), var(--lavender) 4px, var(--lavender-deep) 4px, var(--lavender-deep) 8px);
   border: none; cursor: default;
 }
+.paint-cell.long { height: 68px; } /* The 7 to 9 AM opening: one shift, two hours tall. */
 .paint-cell:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; z-index: 1; }
 
 @media (max-width: 600px) {
@@ -161,6 +162,7 @@ details summary { cursor: pointer; color: var(--aubergine); font-weight: 600; }
   .paint-grid { gap: 3px; }
   /* 44px is the smallest comfortable touch target. */
   .paint-cell { height: 44px; }
+  .paint-cell.long { height: 91px; }
   .availability select { width: 100%; padding: 10px 12px; }
   .availability > button:last-child { width: 100%; padding: 14px; }
   .wide { min-width: 0; }
@@ -207,3 +209,21 @@ section.posted-day { margin: 0; padding: 0 0 6px; overflow: hidden; }
 @media (max-width: 600px) {
   .free-panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 70vh; }
 }
+
+/* Wide tables scroll sideways inside their card on a phone instead of widening the whole page. */
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll > table.grid { margin: 8px 0; }
+
+/* Quieter buttons for the less common actions. */
+button.secondary, .button.secondary { background: #fff; color: var(--aubergine); border-color: var(--control-border); }
+button.secondary:hover:not(:disabled) { background: var(--lavender-deep); box-shadow: none; }
+
+.notice.unsaved { background: var(--danger-tint); border-color: #e5b9c0; border-left-color: var(--danger); }
+.notice.unsaved button { margin-left: 4px; padding: 3px 10px; }
+.file-bar label input { min-width: 12em; }
+table.grid td.under { color: var(--danger); font-weight: 700; }
+
+/* The rarely used settings, folded away. */
+details.advanced { margin: 24px 0 0; }
+details.advanced > summary { padding: 10px 4px; }
+details.advanced > section h2 { font-size: 1.05rem; }
