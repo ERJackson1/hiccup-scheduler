@@ -1,7 +1,7 @@
 import type { Highs } from 'highs'
 import type { EngineInput, EngineResult } from './engine'
-import { generateSchedule, scoreSchedule } from './engine'
-import { reachableHours } from './rules'
+import { generateSchedule, scoreSchedule, WEIGHTS } from './engine'
+import { minimumsExceedWeek, reachableHours, SHORT_ALLOWED } from './rules'
 import { covers, durationHours } from './time'
 import { hasExactStaff } from './defaults'
 import { DAYS, isSenior, type Day, type ShiftBlock } from './types'
@@ -12,8 +12,10 @@ import { DAYS, isSenior, type Day, type ShiftBlock } from './types'
  * same schedule.
  *
  * Costs, from most to least important:
- * - A must-fix rule broken (a short shift, a new hire without a manager or veteran, over the maximum,
- *   more than 2 hours in a row, a closer opening, someone under a minimum they could reach): 1000 each.
+ * - A barista's own limit broken (an hour over their maximum, more than 2 hours in a row, a closer
+ *   opening): 10000 each, so an open spot is left for the manager rather than break one of these to fill it.
+ * - Any other must-fix rule broken (a short shift, a new hire without a manager or veteran,
+ *   someone under a minimum they could reach): 1000 each.
  * - An hour short of someone's minimum: 10 each.
  * - Hours on a day split into separate stretches: 20 for each extra stretch.
  * - Working with someone they'd rather not: 30. Outside their preferred time of day: 3 an hour.
@@ -24,6 +26,8 @@ import { DAYS, isSenior, type Day, type ShiftBlock } from './types'
  */
 
 const STRICT = 1000
+/** Over a maximum, more than 2 hours in a row, or a closer opening: only when hand-set shifts leave no choice. */
+const LIMIT = WEIGHTS.brokenLimit
 
 export interface SolveOptions {
   /** Stop after this many seconds with the best schedule found so far. */
@@ -92,6 +96,8 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
   }
 
   const people = baristas.map((b) => b.id)
+  // When the minimums add up to more than the week has, a little under a minimum is allowed.
+  const allowedShort = minimumsExceedWeek(schedule, baristas, defaults) ? SHORT_ALLOWED : 0
 
   // Staffing, and a manager or veteran with every new hire.
   for (const s of schedule.shifts) {
@@ -117,7 +123,7 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
 
     // Maximum hours.
     const max = b.maxHours ?? defaults.maxHours
-    row([...all, extra('m', STRICT)], '<=', max, [...durations, -1])
+    row([...all, extra('m', LIMIT)], '<=', max, [...durations, -1])
 
     // Minimum hours (semester only), and sharing hours out above it.
     const min = schedule.kind === 'finals' ? 0 : (b.minHours ?? defaults.minHours)
@@ -128,7 +134,7 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
       if (reachable) {
         const under = extra('w', STRICT)
         binaries.push(under)
-        row([short, under], '<=', 0, [1, -min])
+        row([short, under], '<=', allowedShort, [1, -min])
       }
     }
     // Hours above the minimum: the first 2 cost 1 each, the next 2 cost 3, the rest 6.
@@ -148,7 +154,7 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
           hours += durationHours(shifts[k])
           if (hours > rules.maxConsecutiveHours) {
             const run = terms.slice(i, k + 1)
-            if (run.some((t) => typeof t === 'string')) row([...run, extra('c', STRICT)], '<=', k - i, [...run.map(() => 1), -1])
+            if (run.some((t) => typeof t === 'string')) row([...run, extra('c', LIMIT)], '<=', k - i, [...run.map(() => 1), -1])
             break
           }
         }
@@ -182,7 +188,7 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
         const next = byDay[DAYS[(i + 1) % DAYS.length]]
         if (today.length === 0 || next.length === 0) return
         const pair = [x(b.id, today[today.length - 1]), x(b.id, next[0])]
-        if (pair.some((t) => typeof t === 'string')) row([x(b.id, today[today.length - 1]), x(b.id, next[0]), extra('o', STRICT)], '<=', 1, [1, 1, -1])
+        if (pair.some((t) => typeof t === 'string')) row([x(b.id, today[today.length - 1]), x(b.id, next[0]), extra('o', LIMIT)], '<=', 1, [1, 1, -1])
       })
     }
   }

@@ -118,4 +118,24 @@ describe('automatic scheduling', () => {
     )
     expect(result.problems.some((p) => p.rule === 'min-hours')).toBe(false)
   })
+
+  it('scores leaving spots open as better than putting someone over their maximum to fill them', () => {
+    const file = plainSemesterFile('Short-handed')
+    file.defaults.minHours = 0
+    file.defaults.maxHours = 2
+    file.baristas = [{ id: 'a', name: 'A', role: 'veteran' }]
+    file.schedules.semester.responses.a = {
+      baristaId: 'a',
+      kind: 'semester',
+      available: plainHours(),
+      preferredTimes: [],
+      workWith: [],
+      preferNotWith: [],
+      submittedAt: '2027-01-01T00:00:00.000Z',
+    }
+    const withinMax = { 'mon-660-720': ['a'], 'mon-720-780': ['a'] }
+    const overMax = { ...withinMax, 'tue-660-720': ['a'], 'tue-720-780': ['a'] }
+    expect(scoreSchedule(input(file), withinMax).score).toBeLessThan(scoreSchedule(input(file), overMax).score)
+  })
 })
+

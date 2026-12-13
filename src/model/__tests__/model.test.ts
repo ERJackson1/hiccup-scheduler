@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { plainHours, plainSemesterFile } from './fixtures'
 import { classShiftTimes, finalsHours, layoutFrom, makeShift, newSemesterFile, rebuildShifts, regularHours, shiftsFromHours, SHOP_RULES } from '../defaults'
 import { buildRequest, parseHash, requestHash, responseHash } from '../links'
-import { checkSchedule, reachableHours, stretches } from '../rules'
+import { checkSchedule, minimumsExceedWeek, reachableHours, stretches } from '../rules'
 import {
   addResponse,
+  keepLatestEdits,
   nextSemester,
   overrideShift,
   parseSemesterFile,
@@ -532,6 +533,16 @@ describe('review fixes', () => {
     expect(next.cycle).not.toBe(file.cycle)
   })
 
+  it('puts finals week back on the usual finals hours for the next semester', () => {
+    const file = withRoster()
+    file.schedules.finals.hours = { ...file.schedules.finals.hours, fri: [{ start: t('09:00'), end: t('12:00') }] }
+    file.schedules.finals.shiftTimes = classShiftTimes()
+    const next = nextSemester(file, 'Fall 2027')
+    expect(next.schedules.finals.hours).toEqual(finalsHours())
+    expect(next.schedules.finals.shiftTimes).toBeUndefined()
+    expect(next.schedules.finals.shifts.some((s) => s.day === 'fri')).toBe(false)
+  })
+
   it("refuses a response to an earlier semester's link, but takes links made before cycles existed", () => {
     const file = withRoster()
     const old = nextSemester(file, 'Old')
@@ -605,5 +616,66 @@ describe('review fixes', () => {
     expect(suggestedSemesterName(new Date(2026, 11, 12))).toBe('Spring 2027')
     expect(suggestedSemesterName(new Date(2027, 0, 5))).toBe('Spring 2027')
     expect(suggestedSemesterName(new Date(2027, 7, 3))).toBe('Fall 2027')
+  })
+})
+
+describe('applying a build to the latest file', () => {
+  it('keeps a shift set by hand while the build ran, and leaves out anyone taken off the roster', () => {
+    const before = fileWithStaff()
+    const built = { 'mon-660-720': ['m', 'v'], 'mon-720-780': ['m', 'n'] }
+    // While it built: the manager set Monday 11 AM by hand and removed Nico.
+    let now = overrideShift(before, 'semester', 'mon-660-720', ['n'])
+    now = removeBarista(now, 'n')
+    now = overrideShift(now, 'semester', 'mon-660-720', ['v'])
+    const result = keepLatestEdits(built, before.schedules.semester, now.schedules.semester, now)
+    expect(result['mon-660-720']).toEqual(['v'])
+    expect(result['mon-720-780']).toEqual(['m'])
+  })
+
+  it('uses the build for shifts that were already set by hand before it started', () => {
+    const before = overrideShift(fileWithStaff(), 'semester', 'mon-660-720', ['m'])
+    const built = { 'mon-660-720': ['m', 'v', 'n'] }
+    const result = keepLatestEdits(built, before.schedules.semester, before.schedules.semester, before)
+    expect(result['mon-660-720']).toEqual(['m', 'v', 'n'])
+  })
+})
+
+describe('minimums that add up to more than the week has', () => {
+  function crowded(hoursEach: number[]): SemesterFile {
+    const file = plainSemesterFile('Crowded')
+    // Only Monday 1 to 3 PM is open, 2 people a shift: 4 hours of work for 3 people with a minimum of 2.
+    file.schedules.semester.hours = { mon: [{ start: t('13:00'), end: t('15:00') }], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] }
+    file.schedules.semester.shifts = rebuildShifts({ ...file.schedules.semester, shifts: [] }, 2).map((s) => ({ ...s, needed: 2 }))
+    file.defaults.minHours = 2
+    file.baristas = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), role: 'veteran' as const }))
+    for (const b of file.baristas) file.schedules.semester.responses[b.id] = availableAllWeek(b.id)
+    const [first, second] = file.schedules.semester.shifts
+    file.schedules.semester.assignments = {
+      [first.id]: ['a', 'b', 'c'].filter((_, i) => hoursEach[i] >= 1),
+      [second.id]: ['a', 'b', 'c'].filter((_, i) => hoursEach[i] >= 2),
+    }
+    return file
+  }
+  const minProblems = (file: SemesterFile) =>
+    checkSchedule({ schedule: file.schedules.semester, baristas: file.baristas, rules: SHOP_RULES, defaults: file.defaults }).filter(
+      (p) => p.rule === 'min-hours',
+    )
+
+  it('allows up to an hour under a minimum, flagged for attention', () => {
+    const file = crowded([2, 1, 1])
+    expect(minimumsExceedWeek(file.schedules.semester, file.baristas, file.defaults)).toBe(true)
+    expect(minProblems(file).map((p) => p.severity)).toEqual(['flag', 'flag'])
+  })
+
+  it('still needs fixing when someone is more than an hour under', () => {
+    const file = crowded([2, 2, 0])
+    expect(minProblems(file).map((p) => p.severity)).toEqual(['strict'])
+  })
+
+  it('does not apply when the week has room for every minimum', () => {
+    const file = crowded([2, 1, 1])
+    file.defaults.minHours = 1
+    file.baristas[0].minHours = 2
+    expect(minimumsExceedWeek(file.schedules.semester, file.baristas, file.defaults)).toBe(false)
   })
 })
