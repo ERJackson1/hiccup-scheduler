@@ -165,8 +165,27 @@ export function reachableHours(
   return Math.min(total, maxHours)
 }
 
+/**
+ * True when the baristas' minimums add up to more hours than the week's shifts have, so not everyone can
+ * reach theirs. Then a barista may be up to `SHORT_ALLOWED` hours under their minimum without it being a must-fix.
+ */
+export function minimumsExceedWeek(
+  schedule: ScheduleSetup,
+  baristas: Barista[],
+  defaults: { minHours: number },
+): boolean {
+  if (schedule.kind === 'finals') return false
+  const week = schedule.shifts.reduce((sum, s) => sum + durationHours(s) * s.needed, 0)
+  const minimums = baristas.reduce((sum, b) => sum + (b.minHours ?? defaults.minHours), 0)
+  return minimums > week
+}
+
+/** How far under their minimum a barista may be when the minimums add up to more than the week has. */
+export const SHORT_ALLOWED = 1
+
 function checkHoursLimits(ctx: Context): Problem[] {
   const problems: Problem[] = []
+  const tight = minimumsExceedWeek(ctx.schedule, ctx.baristas, ctx.defaults)
   for (const b of ctx.baristas) {
     const hours = weeklyHours(ctx.schedule, b.id)
     const max = b.maxHours ?? ctx.defaults.maxHours
@@ -178,16 +197,24 @@ function checkHoursLimits(ctx: Context): Problem[] {
     if (ctx.schedule.kind !== 'finals' && hours < min) {
       // Shop rule: if availability can't cover the minimum, schedule what they can and flag it.
       const possible = reachableHours(ctx.schedule, b.id, ctx.rules, max)
-      problems.push(
-        possible < min
-          ? {
-              severity: 'flag',
-              rule: 'min-hours',
-              baristaId: b.id,
-              message: `${b.name} can work at most ${Math.round(possible * 10) / 10} hours with their availability and the shop rules, under their minimum of ${min}. They have ${hours}.`,
-            }
-          : { severity: 'strict', rule: 'min-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, under their minimum of ${min}.` },
-      )
+      if (possible < min) {
+        problems.push({
+          severity: 'flag',
+          rule: 'min-hours',
+          baristaId: b.id,
+          message: `${b.name} can work at most ${Math.round(possible * 10) / 10} hours with their availability and the shop rules, under their minimum of ${min}. They have ${hours}.`,
+        })
+      } else if (tight && min - hours <= SHORT_ALLOWED) {
+        // Shop rule: when the minimums add up to more than the week has, a little under is allowed.
+        problems.push({
+          severity: 'flag',
+          rule: 'min-hours',
+          baristaId: b.id,
+          message: `${b.name} has ${hours} hours, under their minimum of ${min}. That's allowed this week: the minimums add up to more hours than the week has.`,
+        })
+      } else {
+        problems.push({ severity: 'strict', rule: 'min-hours', baristaId: b.id, message: `${b.name} has ${hours} hours, under their minimum of ${min}.` })
+      }
     }
   }
   return problems

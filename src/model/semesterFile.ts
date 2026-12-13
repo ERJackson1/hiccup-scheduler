@@ -1,4 +1,4 @@
-import { newCycle, rebuildShifts, SHOP_RULES } from './defaults'
+import { finalsHours, newCycle, rebuildShifts, SHOP_RULES } from './defaults'
 import { normalizeRanges } from './time'
 import { DAYS, ROLES, type AvailabilityResponse, type ScheduleKind, type ScheduleSetup, type SemesterFile, type WeeklyHours } from './types'
 
@@ -191,7 +191,8 @@ export function removeBarista(file: SemesterFile, id: string): SemesterFile {
 
 /**
  * Starts the next semester from this one: the same roster, labels, hours and staffing, with last
- * semester's availability and schedules cleared. Links sent for the old semester stop being accepted.
+ * semester's availability and schedules cleared, and finals week back on the usual finals hours.
+ * Links sent for the old semester stop being accepted.
  */
 export function nextSemester(file: SemesterFile, semesterName: string): SemesterFile {
   const clear = (kind: ScheduleKind) => ({
@@ -201,7 +202,9 @@ export function nextSemester(file: SemesterFile, semesterName: string): Semester
     lockedShifts: [],
     removedByHand: {},
   })
-  return { ...file, semesterName, cycle: newCycle(), schedules: { semester: clear('semester'), finals: clear('finals') } }
+  const finals = { ...clear('finals'), hours: finalsHours(), shiftTimes: undefined }
+  finals.shifts = rebuildShifts({ ...finals, shifts: [] }, file.defaults.baristasPerShift ?? 3)
+  return { ...file, semesterName, cycle: newCycle(), schedules: { semester: clear('semester'), finals } }
 }
 
 /** A name for the semester after today: Spring in the first half of the year, Fall in the second. */

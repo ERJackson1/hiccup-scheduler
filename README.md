@@ -31,7 +31,7 @@ These are built in (`SHOP_RULES` in `src/model/defaults.ts`), not settings.
 - A barista's hours on one day are kept together rather than spread out.
 - Whoever closes one day does not open the next.
 - Every shift with a new hire includes a manager or veteran. A plain "Barista" label is for anyone the other labels don't fit; they don't count as the experienced person for a new hire.
-- Each barista stays within their minimum and maximum weekly hours. If their availability can't cover the minimum under these rules, they are scheduled for what they can work and flagged for attention, not as a must-fix. Finals week has no minimum.
+- Each barista stays within their minimum and maximum weekly hours. If their availability can't cover the minimum under these rules, they are scheduled for what they can work and flagged for attention, not as a must-fix. When the minimums add up to more hours than the week has, someone up to 1 hour under their minimum is also flagged for attention, not a must-fix. Finals week has no minimum.
 - "Prefer not to work with" (from old-scheduler data) is a preference, not a strict rule.
 - A shift changed by hand keeps everyone on it. Build fills its open spots, but never with someone the manager took off it.
 

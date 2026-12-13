@@ -8,7 +8,7 @@ import { postedWeek, postedWeekCsv } from '../model/exportSchedule'
 import { gridRows, shiftLabel } from '../model/gridRows'
 import { importOldScheduler, looksLikeOldScheduler } from '../model/importOld'
 import { buildRequest, parseHash, requestHash } from '../model/links'
-import { weeklyHours } from '../model/rules'
+import { minimumsExceedWeek, weeklyHours } from '../model/rules'
 import {
   addResponse,
   fileName,
@@ -118,7 +118,7 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice, 
 
   function startNextSemester() {
     const name = window.prompt(
-      `Start the next semester? The roster, labels and shop hours stay. Last semester's availability and schedules are cleared.${unsavedWarning}\n\nName the new semester:`,
+      `Start the next semester? The roster, labels and semester hours stay, and finals week goes back to the usual finals hours. Last semester's availability and schedules are cleared.${unsavedWarning}\n\nName the new semester:`,
       suggestedSemesterName(),
     )
     if (name === null) return
@@ -158,12 +158,15 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice, 
       }
     })
     const strict = result.problems.filter((p) => p.severity === 'strict').length
+    const tight = minimumsExceedWeek(start, file.baristas, file.defaults)
+      ? ' The minimums add up to more hours than the week has, so some people are up to an hour under theirs.'
+      : ''
     setBuildNote({
       kind: built,
       text:
-        strict === 0
+        (strict === 0
           ? 'Built the schedule. Nothing must be fixed.'
-          : `Built the best schedule this availability allows. ${strict} thing${strict === 1 ? '' : 's'} under Must fix can't be solved by rearranging: fill them by hand or ask for more availability.`,
+          : `Built the best schedule this availability allows. ${strict} thing${strict === 1 ? '' : 's'} under Must fix can't be solved by rearranging: fill them by hand or ask for more availability.`) + tight,
     })
   }
 

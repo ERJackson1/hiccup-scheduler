@@ -1,7 +1,7 @@
 import type { Highs } from 'highs'
 import type { EngineInput, EngineResult } from './engine'
 import { generateSchedule, scoreSchedule, WEIGHTS } from './engine'
-import { reachableHours } from './rules'
+import { minimumsExceedWeek, reachableHours, SHORT_ALLOWED } from './rules'
 import { covers, durationHours } from './time'
 import { hasExactStaff } from './defaults'
 import { DAYS, isSenior, type Day, type ShiftBlock } from './types'
@@ -96,6 +96,8 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
   }
 
   const people = baristas.map((b) => b.id)
+  // When the minimums add up to more than the week has, a little under a minimum is allowed.
+  const allowedShort = minimumsExceedWeek(schedule, baristas, defaults) ? SHORT_ALLOWED : 0
 
   // Staffing, and a manager or veteran with every new hire.
   for (const s of schedule.shifts) {
@@ -132,7 +134,7 @@ export function solveSchedule(input: EngineInput, highs: Highs, options: SolveOp
       if (reachable) {
         const under = extra('w', STRICT)
         binaries.push(under)
-        row([short, under], '<=', 0, [1, -min])
+        row([short, under], '<=', allowedShort, [1, -min])
       }
     }
     // Hours above the minimum: the first 2 cost 1 each, the next 2 cost 3, the rest 6.
