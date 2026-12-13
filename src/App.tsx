@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { newSemesterFile } from './model/defaults'
 import { parseHash, type ParsedHash } from './model/links'
 import { addResponse, serialize } from './model/semesterFile'
-import type { SemesterFile } from './model/types'
+import type { ScheduleKind, SemesterFile } from './model/types'
 import { AvailabilityPage } from './pages/AvailabilityPage'
 import { ManagerPage } from './pages/ManagerPage'
 import { PrintPage } from './pages/PrintPage'
@@ -30,6 +30,8 @@ export default function App() {
       ? "The copy kept in this browser couldn't be read, so the scheduler started empty. Open your latest semester file to carry on. (The unreadable copy was set aside, not deleted; Ethan can recover it.)"
       : null,
   )
+  // Kept here, not on the manager page, so coming back from the print page returns to the same tab.
+  const [kind, setKind] = useState<ScheduleKind>('semester')
   const latest = useRef(file)
   useEffect(() => {
     latest.current = file
@@ -73,6 +75,8 @@ export default function App() {
     <ManagerPage
       file={file}
       onChange={setFile}
+      kind={kind}
+      onKind={setKind}
       // A file with nobody on the roster has nothing worth saving yet.
       saved={file.baristas.length === 0 || savedText === serialize(file)}
       onSaved={(saved) => setSavedText(rememberSaved(saved))}

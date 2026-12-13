@@ -39,6 +39,11 @@ export interface EngineResult {
 export const WEIGHTS = {
   strictPerProblem: 1000,
   missingBaristaPerHour: 1000,
+  /**
+   * A barista's own limits (over their maximum, more than 2 hours in a row, closing then opening) cost far
+   * more than an open spot, so Build leaves a spot open for the manager rather than break one to fill it.
+   */
+  brokenLimit: 10000,
   hoursSpreadOut: 20,
   shortStretch: 10,
   preferNotWith: 30,
@@ -59,8 +64,9 @@ export function scoreSchedule(input: EngineInput, assignments: Record<string, st
   const problems = checkSchedule({ ...input, schedule })
   let score = 0
   for (const p of problems) {
-    if (p.rule === 'understaffed') continue // counted per missing barista below
-    if (p.severity === 'strict') score += WEIGHTS.strictPerProblem
+    if (p.rule === 'understaffed' || p.rule === 'max-hours') continue // counted per missing barista or extra hour below
+    if (p.rule === 'too-many-in-a-row' || p.rule === 'closer-opens') score += WEIGHTS.brokenLimit
+    else if (p.severity === 'strict') score += WEIGHTS.strictPerProblem
     else if (p.rule === 'hours-spread-out') score += WEIGHTS.hoursSpreadOut
     else if (p.rule === 'short-stretch') score += WEIGHTS.shortStretch
     else if (p.rule === 'prefer-not-with') score += WEIGHTS.preferNotWith
@@ -83,6 +89,7 @@ export function scoreSchedule(input: EngineInput, assignments: Record<string, st
     const hours = weeklyHours(schedule, b.id)
     const min = input.schedule.kind === 'finals' ? 0 : (b.minHours ?? input.defaults.minHours)
     score += hoursCost(hours, min)
+    score += Math.max(0, hours - (b.maxHours ?? input.defaults.maxHours)) * WEIGHTS.brokenLimit
   }
   return { score, problems }
 }

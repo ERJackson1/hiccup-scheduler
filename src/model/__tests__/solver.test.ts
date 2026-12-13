@@ -86,4 +86,27 @@ describe('exact scheduling', { timeout: 20000 }, () => {
     const result = bestSchedule(input(file), highs, fast)
     expect(result.assignments).toEqual({})
   })
+
+  it("leaves a spot open rather than put someone over their maximum, 2 hours in a row, or closing then opening", () => {
+    // A tiny crew that can't cover the week: filling more spots would break someone's own limits.
+    const file = plainSemesterFile('Short-handed')
+    file.defaults.minHours = 0
+    file.defaults.maxHours = 4
+    file.baristas = ['a', 'b', 'c'].map((id) => ({ id, name: id.toUpperCase(), role: 'veteran' as const }))
+    for (const b of file.baristas) {
+      file.schedules.semester.responses[b.id] = {
+        baristaId: b.id,
+        kind: 'semester',
+        available: plainHours(),
+        preferredTimes: [],
+        workWith: [],
+        preferNotWith: [],
+        submittedAt: '2027-01-01T00:00:00.000Z',
+      }
+    }
+    const result = bestSchedule(input(file), highs, fast)
+    const broken = result.problems.filter((p) => ['max-hours', 'too-many-in-a-row', 'closer-opens'].includes(p.rule))
+    expect(broken).toEqual([])
+    expect(result.problems.some((p) => p.rule === 'understaffed')).toBe(true)
+  })
 })

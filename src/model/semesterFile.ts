@@ -1,6 +1,6 @@
 import { newCycle, rebuildShifts, SHOP_RULES } from './defaults'
 import { normalizeRanges } from './time'
-import { DAYS, ROLES, type AvailabilityResponse, type ScheduleKind, type SemesterFile, type WeeklyHours } from './types'
+import { DAYS, ROLES, type AvailabilityResponse, type ScheduleKind, type ScheduleSetup, type SemesterFile, type WeeklyHours } from './types'
 
 /** Turns the semester file into the text saved to disk. */
 export function serialize(file: SemesterFile): string {
@@ -210,4 +210,25 @@ export function suggestedSemesterName(today = new Date()): string {
   const year = today.getFullYear()
   if (month >= 10) return `Spring ${year + 1}`
   return month <= 4 ? `Spring ${year}` : `Fall ${year}`
+}
+
+/**
+ * A build's result, with anything changed while it ran kept: a shift set by hand during the build keeps
+ * the manager's people, and anyone taken off the roster is left out.
+ */
+export function keepLatestEdits(
+  built: Record<string, string[]>,
+  before: ScheduleSetup,
+  now: ScheduleSetup,
+  file: SemesterFile,
+): Record<string, string[]> {
+  const onRoster = new Set(file.baristas.map((b) => b.id))
+  const result: Record<string, string[]> = {}
+  for (const [id, people] of Object.entries(built)) result[id] = people.filter((p) => onRoster.has(p))
+  for (const id of now.lockedShifts) {
+    if (now.assignments[id] !== before.assignments[id] || !before.lockedShifts.includes(id)) {
+      result[id] = [...(now.assignments[id] ?? [])]
+    }
+  }
+  return Object.fromEntries(Object.entries(result).filter(([, list]) => list.length > 0))
 }

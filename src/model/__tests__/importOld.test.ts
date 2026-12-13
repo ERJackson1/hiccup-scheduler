@@ -88,7 +88,7 @@ describe('importing from the old scheduler', () => {
     // The old 7 AM and 8 AM hours land on the one opening shift.
     expect(finals.assignments['mon-420-540']).toEqual(['old-1', 'old-2'])
     expect(finals.lockedShifts).toEqual(['mon-420-540'])
-    expect(notes.join(' ')).toMatch(/Skipped 1 hand-set shifts/)
+    expect(notes.join(' ')).toMatch(/Skipped 1 hand-set shift that/)
   })
 
   it('matches existing baristas by name instead of adding duplicates', () => {

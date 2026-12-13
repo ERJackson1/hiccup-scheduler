@@ -12,6 +12,7 @@ import { weeklyHours } from '../model/rules'
 import {
   addResponse,
   fileName,
+  keepLatestEdits,
   nextSemester,
   parseSemesterFile,
   removeBarista,
@@ -42,6 +43,9 @@ interface Props {
   onSaved: (file: SemesterFile) => void
   notice: string | null
   onNotice: (notice: string | null) => void
+  /** The tab shown: the semester template or finals week. */
+  kind: ScheduleKind
+  onKind: (kind: ScheduleKind) => void
 }
 
 const KIND_LABELS: Record<ScheduleKind, string> = {
@@ -49,12 +53,15 @@ const KIND_LABELS: Record<ScheduleKind, string> = {
   finals: 'Finals week',
 }
 
+/** The schedules' names in a sentence. */
+const KIND_NAMES: Record<ScheduleKind, string> = { semester: 'the semester template', finals: 'finals week' }
+
 const DATA_REPO = 'https://github.com/ERJackson1/hiccup-scheduler-data'
 
-export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice }: Props) {
-  const [kind, setKind] = useState<ScheduleKind>('semester')
-  const [building, setBuilding] = useState(false)
-  const [buildNote, setBuildNote] = useState<string | null>(null)
+export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice, kind, onKind: setKind }: Props) {
+  const [building, setBuilding] = useState<ScheduleKind | null>(null)
+  // The note belongs to the schedule that was built, so it isn't shown on the other tab.
+  const [buildNote, setBuildNote] = useState<{ kind: ScheduleKind; text: string } | null>(null)
   const schedule = file.schedules[kind]
 
   function updateSchedule(next: Partial<ScheduleSetup>) {
@@ -93,10 +100,10 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice }
       const text = await chosen.text()
       const data = safeJson(text)
       if (looksLikeOldScheduler(data)) {
-        if (!window.confirm(`Bring in the old scheduler's file? It replaces the ${KIND_LABELS[kind]} availability and schedule.${unsavedWarning}`)) return
+        if (!window.confirm(`Bring in the old scheduler's file? It replaces the availability and schedule in ${KIND_NAMES[kind]}.${unsavedWarning}`)) return
         const result = importOldScheduler(file, data, kind)
         onChange(result.file)
-        onNotice(`Imported ${chosen.name} from the old scheduler into ${KIND_LABELS[kind]}. ${result.notes.join(' ')}`)
+        onNotice(`Imported ${chosen.name} from the old scheduler into ${KIND_NAMES[kind]}. ${result.notes.join(' ')}`)
         return
       }
       const opened = parseSemesterFile(text)
@@ -129,28 +136,35 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice }
     try {
       onChange(addResponse(file, parsed.response))
       const name = file.baristas.find((b) => b.id === parsed.response.baristaId)?.name
-      onNotice(`Added ${name}'s availability to ${KIND_LABELS[parsed.response.kind]}.`)
+      onNotice(`Added ${name}'s availability to ${KIND_NAMES[parsed.response.kind]}.`)
     } catch (error) {
       onNotice((error as Error).message)
     }
   }
 
   async function build() {
-    setBuilding(true)
+    const built = kind
+    const start = schedule
+    setBuilding(built)
     setBuildNote(null)
-    const result = await buildSchedule({ schedule, baristas: file.baristas, rules: SHOP_RULES, defaults: file.defaults })
-    setBuilding(false)
+    const result = await buildSchedule({ schedule: start, baristas: file.baristas, rules: SHOP_RULES, defaults: file.defaults })
+    setBuilding(null)
     // Apply to the latest file, so nothing changed while it was building is lost.
-    onChange((latest) => ({
-      ...latest,
-      schedules: { ...latest.schedules, [kind]: { ...latest.schedules[kind], assignments: result.assignments } },
-    }))
+    onChange((latest) => {
+      const now = latest.schedules[built]
+      return {
+        ...latest,
+        schedules: { ...latest.schedules, [built]: { ...now, assignments: keepLatestEdits(result.assignments, start, now, latest) } },
+      }
+    })
     const strict = result.problems.filter((p) => p.severity === 'strict').length
-    setBuildNote(
-      strict === 0
-        ? 'Built the schedule. Nothing must be fixed.'
-        : `Built the best schedule this availability allows. ${strict} thing${strict === 1 ? '' : 's'} under Must fix can't be solved by rearranging: fill them by hand or ask for more availability.`,
-    )
+    setBuildNote({
+      kind: built,
+      text:
+        strict === 0
+          ? 'Built the schedule. Nothing must be fixed.'
+          : `Built the best schedule this availability allows. ${strict} thing${strict === 1 ? '' : 's'} under Must fix can't be solved by rearranging: fill them by hand or ask for more availability.`,
+    })
   }
 
   const requestLink = `${location.origin}${location.pathname}${requestHash(buildRequest(file, kind))}`
@@ -206,10 +220,7 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice }
             key={k}
             type="button"
             aria-pressed={k === kind}
-            onClick={() => {
-              setKind(k)
-              setBuildNote(null)
-            }}
+            onClick={() => setKind(k)}
           >
             {KIND_LABELS[k]}
           </button>
@@ -337,14 +348,14 @@ export function ManagerPage({ file, onChange, saved, onSaved, notice, onNotice }
       <section>
         <h2>3. Build and check</h2>
         <div className="row">
-          <button type="button" disabled={building || responded.length === 0} onClick={build}>
-            {building ? 'Building… (up to 20 seconds)' : 'Build schedule'}
+          <button type="button" disabled={building !== null || responded.length === 0} onClick={build}>
+            {building === kind ? 'Building… (up to 20 seconds)' : building ? 'Building the other schedule…' : 'Build schedule'}
           </button>
           <span className="muted">Replaces every shift that isn't set by hand.</span>
         </div>
-        {buildNote && (
+        {buildNote?.kind === kind && (
           <p className="notice" role="status">
-            {buildNote}
+            {buildNote.text}
           </p>
         )}
         <AssignmentGrid

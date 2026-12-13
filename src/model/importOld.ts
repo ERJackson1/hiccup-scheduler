@@ -146,7 +146,7 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
   }
   if (added > 0) {
     notes.push(
-      `Added ${added} baristas. The old scheduler had no roles, so everyone starts as a veteran: mark new hires and managers in the roster.`,
+      `Added ${plural(added, 'barista')}. The old scheduler had no roles, so everyone starts as a veteran: mark new hires and managers in the roster.`,
     )
   }
 
@@ -185,7 +185,7 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
   }
   const noAvailability = data.emps.filter((e) => DAYS.every((d) => responses[idMap.get(e.id)!].available[d].length === 0))
   if (noAvailability.length > 0) {
-    notes.push(`${noAvailability.length} baristas had no availability in the old data.`)
+    notes.push(`${plural(noAvailability.length, 'barista')} had no availability in the old data.`)
   }
 
   // The final schedule: each barista's assigned shifts, plus hand-locked shifts.
@@ -221,11 +221,11 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
     }
     if (!lockedShifts.includes(id)) lockedShifts.push(id)
   }
-  if (lockedShifts.length > 0) notes.push(`Kept ${lockedShifts.length} hand-set shifts, locked as they were.`)
+  if (lockedShifts.length > 0) notes.push(`Kept ${plural(lockedShifts.length, 'hand-set shift')}, locked as before.`)
   if (staleLocks > 0) {
-    notes.push(`Skipped ${staleLocks} hand-set shifts that fall when the shop is closed in the old data.`)
+    notes.push(`Skipped ${plural(staleLocks, 'hand-set shift')} that fall when the shop is closed in the old data.`)
   }
-  if (skipped > 0) notes.push(`Skipped ${skipped} assigned hours that fall when the shop is closed.`)
+  if (skipped > 0) notes.push(`Skipped ${plural(skipped, 'assigned hour')} that fall when the shop is closed.`)
 
   return {
     file: {
@@ -243,3 +243,5 @@ export function importOldScheduler(file: SemesterFile, data: OldSchedulerData, k
 function dayName(day: Day): string {
   return Object.entries(DAY_BY_NAME).find(([, d]) => d === day)![0].replace(/^./, (c) => c.toUpperCase())
 }
+
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`

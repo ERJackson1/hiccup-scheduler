@@ -5,6 +5,7 @@ import { buildRequest, parseHash, requestHash, responseHash } from '../links'
 import { checkSchedule, reachableHours, stretches } from '../rules'
 import {
   addResponse,
+  keepLatestEdits,
   nextSemester,
   overrideShift,
   parseSemesterFile,
@@ -605,5 +606,26 @@ describe('review fixes', () => {
     expect(suggestedSemesterName(new Date(2026, 11, 12))).toBe('Spring 2027')
     expect(suggestedSemesterName(new Date(2027, 0, 5))).toBe('Spring 2027')
     expect(suggestedSemesterName(new Date(2027, 7, 3))).toBe('Fall 2027')
+  })
+})
+
+describe('applying a build to the latest file', () => {
+  it('keeps a shift set by hand while the build ran, and leaves out anyone taken off the roster', () => {
+    const before = fileWithStaff()
+    const built = { 'mon-660-720': ['m', 'v'], 'mon-720-780': ['m', 'n'] }
+    // While it built: the manager set Monday 11 AM by hand and removed Nico.
+    let now = overrideShift(before, 'semester', 'mon-660-720', ['n'])
+    now = removeBarista(now, 'n')
+    now = overrideShift(now, 'semester', 'mon-660-720', ['v'])
+    const result = keepLatestEdits(built, before.schedules.semester, now.schedules.semester, now)
+    expect(result['mon-660-720']).toEqual(['v'])
+    expect(result['mon-720-780']).toEqual(['m'])
+  })
+
+  it('uses the build for shifts that were already set by hand before it started', () => {
+    const before = overrideShift(fileWithStaff(), 'semester', 'mon-660-720', ['m'])
+    const built = { 'mon-660-720': ['m', 'v', 'n'] }
+    const result = keepLatestEdits(built, before.schedules.semester, before.schedules.semester, before)
+    expect(result['mon-660-720']).toEqual(['m', 'v', 'n'])
   })
 })
